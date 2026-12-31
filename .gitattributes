@@ -1,0 +1,2 @@
+# The tests and the size limits count on LF, on Windows too.
+* text=auto eol=lf

@@ -113,7 +113,7 @@ Save this as `sites/dock/sample-limits.local.json`. These are the sealed numbers
 {
   "plum": { "cases": 16, "orderCents": 48000, "maxCostCents": 390, "days": ["thu"], "windows": ["morning", "midday", "afternoon"], "maxMiles": 30 },
   "tansy": { "cases": 30, "orderCents": 105000, "maxCostCents": 250, "days": ["tue", "wed", "thu"], "windows": ["morning", "midday", "afternoon"], "maxMiles": 20 },
-  "bell": { "roomCases": 120, "minFeeCents": 75, "maxBillCents": 450000, "days": ["tue"], "windows": ["midday", "afternoon"] },
+  "bell": { "roomCases": 120, "minFeeCents": 75, "maxBillCents": 450000, "days": ["tue"], "windows": ["midday"] },
   "cottonwood": { "roomCases": 70, "minFeeCents": 125, "maxBillCents": 260000, "days": ["thu"], "windows": ["afternoon"] }
 }
 ```
