@@ -8,13 +8,28 @@ const dayNames = (days) => days.map((day) => NAMES[WEEK.indexOf(day)]).join(' an
 const { place, latitude, longitude, timeZone } = SHOP.forecast;
 const when = (options, date) => new Intl.DateTimeFormat('en-US', { ...options, timeZone }).format(date);
 
+const PLACES = ['first', 'second', 'third', 'fourth', 'fifth'];
+
+// The days of the next four weeks on which a truck stops here or at a neighbor's, by the calendar of the place. Each comes with its place in
+// the month: house rules like "on the first Tuesday" hang on that, and an AI gets it wrong. A read of its own, because the facts must be the same
+// on every day: with a date in them, the agent that compares shops came to another verdict on another day.
+function nextTruckDays() {
+  const today = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  return Array.from({ length: 28 }, (_, i) => new Date(Date.UTC(today.year, today.month - 1, Number(today.day) + i, 12))).flatMap((noon) => {
+    const weekday = noon.getUTCDay();
+    const stops = truckAt(WEEK[weekday]);
+    if (!stops.length) return [];
+    const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: 'UTC' }).format(noon);
+    return `${date}${SHOP.truckDays.length ? '' : `, at ${stops.join(' and ')}`}: the ${PLACES[Math.floor((noon.getUTCDate() - 1) / 7)]} ${NAMES[weekday]} of the month`;
+  });
+}
+
 export function getShopFacts() {
   return {
     ...SHOP.sample && { sample: 'This is a sample shop. The shop, its town and its numbers are invented.' },
     name: SHOP.name,
     town: SHOP.town,
     link: SHOP.address,
-    today: when({ dateStyle: 'full' }, new Date()),
     about: SHOP.about,
     truck: SHOP.truckDays.length ? `The truck stops here on ${dayNames(SHOP.truckDays)}.` : 'The truck does not stop here.',
     [SHOP.truckDays.length ? 'whatComesIn' : 'usualOrder']: SHOP.usualOrder,
@@ -81,10 +96,17 @@ const NO_INPUT = { type: 'object', properties: {}, additionalProperties: false }
 export const READS = [
   {
     name: 'get_shop_facts',
-    description: `Read what ${SHOP.name} says about itself: town, truck days, usual order, pick-up times, house rules in the owner's words, neighbor shops with miles and links, the dock's link, and today's date. Changes nothing. Call it before answering about this shop or giving a link, and again in each turn that needs it.`,
+    description: `Read what ${SHOP.name} says about itself: town, truck days, usual order, pick-up times, house rules in the owner's words, neighbor shops with miles and links, and the dock's link. Changes nothing. Call it before answering about this shop or giving a link, and again in each turn that needs it.`,
     effect: 'read',
     inputSchema: NO_INPUT,
     execute: getShopFacts,
+  },
+  {
+    name: 'get_truck_days',
+    description: "Read today's date and the next days on which a truck stops, each with its place in the month, like \"the first Tuesday\". House rules can hang on that. Changes nothing. Call it when the visitor names a day or a date.",
+    effect: 'read',
+    inputSchema: NO_INPUT,
+    execute: () => ({ today: when({ dateStyle: 'full' }, new Date()), nextTruckDays: nextTruckDays() }),
   },
   {
     name: 'get_forecast',

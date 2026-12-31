@@ -35,7 +35,7 @@ export function createPlan(form, start) {
       }, { maxlength: 60 }),
       box(`${shop.id}.town`, 'Its town', shop.town, (value) => { shop.town = value; }, { maxlength: 60 }),
       shop.truckDays
-        ? el('fieldset', { class: 'picks' }, el('legend', {}, 'Truck days'),
+        ? el('fieldset', { class: 'picks' }, el('legend', {}, 'Truck days'), el('p', { class: 'field__hint' }, 'Ask the shop first. Nobody can change them later in this ride.'),
           el('div', {}, ...Object.entries(DAYS).map(([day, name]) => sign('checkbox', `${shop.id}.truckDays`, name.slice(0, 3), shop.truckDays.includes(day), (event) => {
             shop.truckDays = event.target.checked ? [...shop.truckDays, day] : shop.truckDays.filter((other) => other !== day);
             mend(`${shop.id}.truckDays`);
@@ -96,7 +96,7 @@ export function createPlan(form, start) {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     for (const shown of form.querySelectorAll('[aria-invalid]')) mend(shown.name);
-    const inMiles = (typed) => (String(typed ?? '').trim() ? Number(typed) : NaN);
+    const inMiles = (typed) => { const number = String(typed ?? '').replace(/\s*(?:miles?|mi\.?)\s*$/i, '').trim(); return number ? Number(number) : NaN; };
     const trucks = shops.filter(({ truckDays }) => truckDays);
     start({
       kind: 'real', me, shops,

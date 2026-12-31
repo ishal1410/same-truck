@@ -2,6 +2,8 @@
 // Import it in site.js and call it once, after boot.
 export function chatAccess() {
   document.querySelector('#ns-input').setAttribute('aria-label', 'Your message')
+  // The messages scroll in a box of their own, so the keyboard must be able to get into it.
+  Object.assign(document.querySelector('#ns-msgs'), { tabIndex: 0, role: 'log', ariaLabel: 'The chat' })
   // Until the first answer it says "LLM configured — awaiting verification", which reads as if something were unfinished.
   const badge = document.querySelector('.ns-llmbadge.pending')
   if (badge) badge.textContent = 'No question asked yet'

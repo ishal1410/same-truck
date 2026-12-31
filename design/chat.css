@@ -49,6 +49,8 @@
 
 /* ---------- Messages */
 #agent-app .ns-msgs { gap: 14px; padding: 16px; }
+/* Before the first question there is only a greeting, so the box needs no room for more. */
+#agent-app .ns-msgs:not(:has(.ns-msg.user)) { flex: none; height: auto; min-height: 9rem; }
 #agent-app .ns-msg { max-width: min(88%, 38rem); padding: 11px 16px; font-size: 1.0625rem; line-height: 1.5; overflow-wrap: break-word; }
 #agent-app .ns-msg.user { border-end-end-radius: 0; }
 #agent-app .ns-msg.bot { border-end-start-radius: 0; }

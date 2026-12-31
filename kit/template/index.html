@@ -20,9 +20,12 @@
 <main>
   <header class="shop">
     <div class="shop__scene">{{SCENE}}</div>
+    <p class="shop__top">
 {{?SAMPLE}}
-    <p class="shop__tag"><span class="tag">Sample shop</span></p>
+      <span class="tag">Sample shop</span>
 {{/SAMPLE}}
+      <a class="button button--plain" href="#assistant">Ask our AI agent</a>
+    </p>
 {{?TRUCK}}
     <p class="shop__truck">The truck stops here on {{TRUCK_DAYS}}</p>
 {{/TRUCK}}

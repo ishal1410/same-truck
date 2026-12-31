@@ -141,8 +141,8 @@ test('the slip has the AI agent ask the other shop, by name; that button is the 
   await visitor.withoutAssistant();
   await playToDeal(undefined, undefined, visitor);
   const ask = await asker(visitor);
-  assert.match(ask, /^Have the AI agent ask (Bell & Daughters Market|Cottonwood Foods)$/);
-  assert.ok((await visitor.text('#work .slip')).includes(`at ${ask.slice('Have the AI agent ask '.length)} in`), 'the shop of this deal');
+  const isShared = (await visitor.text('#work .slip')).includes('Also on this truck');
+  assert.match(ask, isShared ? /^Have the AI agent ask the other two shops$/ : /^Have the AI agent ask (Bell & Daughters Market|Cottonwood Foods)$/);
   assert.match(await visitor.text('.slip__ask'), /^No form asked about house rules\./);
   assert.deepEqual(await lit(visitor), [ask]);
   assert.ok(await visitor.run("return $('.slip__ask button').compareDocumentPosition([...document.querySelectorAll('.slip button')].find((e) => e.textContent === 'Say yes')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'it stands before the yes');
@@ -158,7 +158,7 @@ test('the slip has the AI agent ask the other shop, by name; that button is the 
     await visitor.press(ask);
     await visitor.sleep(100);
     const [sent] = await visitor.run('return window.sent');
-    assert.match(sent, /^Plum Hollow Grocery would pick up its order at (Bell & Daughters Market|Cottonwood Foods) on (Tuesday|Thursday) (at midday|in the afternoon)\. Read the house rules of both shops\. What would clash\?$/);
+    assert.match(sent, /^In this ride, Plum Hollow Grocery would pick up its order at (Bell & Daughters Market|Cottonwood Foods) on (Tuesday|Thursday) (at midday|in the afternoon)(, and Tansy Corner Store picks up there too)?\. Compare my house rules on this page with those on the other shops' own sites\. What would clash(, and who could help)?\?$/);
     assert.equal(await visitor.text('#work .slip [role=status]'), '');
     const { top, bottom } = await visitor.place('#ns-input');
     assert.ok(top > 0 && bottom <= 800, `the box at ${width}: ${top} to ${bottom}`);
@@ -197,6 +197,7 @@ const lines = async (visitor, place) => (await visitor.text(place)).replace(/\n+
 const FOUND = {
   settle: [{ about: 'Lifting', says: 'At midday nobody helps the driver.' }, { about: 'Boxes and vehicle', says: 'The driver <img src=x onerror="window.sent=0"> has no boxes.' }],
   fits: [{ about: 'Door', says: 'It is open.' }, { about: 'Late', says: 'They wait.' }],
+  wayOut: 'Tansy Corner Store "yours if you ask." It can lift.', drive: 'Bring boxes.',
 };
 
 test('what the agents found stands on the slip, marked as the work of an AI, and the page leads back to it', async () => {
@@ -213,9 +214,15 @@ test('what the agents found stands on the slip, marked as the work of an AI, and
   await hear(visitor, question, FOUND);
   assert.equal(await lines(visitor, '.slip__found'), [
     `Settle first with ${other}`, 'Lifting. At midday nobody helps the driver.', 'Boxes and vehicle. The driver <img src=x onerror="window.sent=0"> has no boxes.',
-    'It fits: door and late.', "The AI agent found this in the shops' house rules. It can be wrong: read their own words in the chat.",
+    'A way out. Tansy Corner Store "yours if you ask." It can lift.', 'It fits: door and late.', 'Before you drive: Bring boxes.', `Copy this for ${other}`, ...(await visitor.run('return !!navigator.share') ? ['Share'] : []),
+    "The AI agent found this in the shops' house rules. It can be wrong: read their own words.",
   ].join('\n'));
   assert.equal(await asker(visitor), null);
+  // What can settle it is the lit button, until it was used. Then the yes is.
+  assert.deepEqual(await lit(visitor), [`Copy this for ${other}`]);
+  await visitor.run("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } })");
+  await visitor.press(`Copy this for ${other}`);
+  assert.match(await visitor.run('return window.copied'), /^About picking up at .+: before I say yes, can we settle this\?\n- Lifting: At midday nobody helps the driver\.\n- Boxes and vehicle: [^\n]+\nPlum Hollow Grocery$/);
   assert.deepEqual(await lit(visitor), ['Say yes']);
   assert.equal(await lines(visitor, '#back-to-ride'), 'What they found is on your slip now.\nBack to your deal');
   for (const width of WIDTHS) {
@@ -276,8 +283,8 @@ test('when nothing has to be settled, the slip says that', async () => {
   await chatUp(visitor);
   await visitor.press(await asker(visitor));
   const [question] = await visitor.run('return window.sent');
-  await hear(visitor, question, { settle: [], fits: [{ about: 'Lifting', says: 'The forklift does it.' }] });
-  assert.match(await lines(visitor, '.slip__found'), /^The AI agent found nothing to settle with (Bell & Daughters Market|Cottonwood Foods)\nLifting\. The forklift does it\.\nThe AI agent found this/);
+  await hear(visitor, question, { settle: [], fits: [{ about: 'Lifting', says: 'The forklift does it.' }], wayOut: null, drive: null });
+  assert.match(await lines(visitor, '.slip__found'), /^The AI agent found nothing to settle with (Bell & Daughters Market|Cottonwood Foods|the other two shops)\nLifting\. The forklift does it\.\nThe AI agent found this/);
   await hear(visitor, question, FOUND);
   assert.match(await lines(visitor, '.slip__found'), /^Settle first with/, 'a later answer replaces it at once');
   await visitor.close();
@@ -286,7 +293,7 @@ test('when nothing has to be settled, the slip says that', async () => {
 test('the shop where the truck stops has the small shops asked', async () => {
   const visitor = await playToDeal('Bell & Daughters Market');
   const inDeal = await visitor.run("return ['Plum Hollow Grocery', 'Tansy Corner Store'].filter((name) => $('#work .slip').innerText.includes(name))");
-  assert.equal(await asker(visitor), `Have the AI agent ask ${inDeal.length === 2 ? 'both small shops' : inDeal[0]}`);
+  assert.equal(await asker(visitor), `Have the AI agent ask ${inDeal.length === 2 ? 'the other two shops' : inDeal[0]}`);
   await visitor.close();
 });
 
@@ -336,7 +343,7 @@ test('the chat stands right under the ride, names the four sites it can ask, and
   const visitor = await person();
   await visitor.visit();
   assert.deepEqual(await visitor.run("return [...document.querySelectorAll('main > section')].map((e) => e.id || e.getAttribute('aria-labelledby') || e.classList[0])"),
-    ['first', 'neighbors', 'pay', 'letter', 'ride', 'assistant', 'why', 'safe-heading', 'weeks-heading', 'not-heading']);
+    ['first', 'neighbors', 'pay', 'letter', 'why', 'ride', 'assistant', 'safe-heading', 'weeks-heading', 'not-heading']);
   assert.match(await visitor.text('#assistant'), /It can ask the sites of the four sample shops, each with an agent of its own: Plum Hollow Grocery, Tansy Corner Store, Bell & Daughters Market and Cottonwood Foods\./);
   assert.deepEqual(await visitor.run("return [...document.querySelectorAll('#assistant p a[href^=http]')].map((a) => a.href)"), ['plum', 'tansy', 'bell', 'cottonwood'].map((shop) => `${SITES[shop]}/`));
   assert.equal(await visitor.text('.ns-llmbadge'), 'No question asked yet');

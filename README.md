@@ -13,8 +13,8 @@ An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpo
 ## Try it in two minutes
 
 1. On the [main site](https://same-truck.prairie-shops.workers.dev), choose **Try it with four sample shops** and play Plum Hollow Grocery.
-2. Press **Seal my limits**. The numbers are filled in. The dock plays the other three shops.
-3. On your slip, press **Have the AI agent ask Bell & Daughters Market** and allow the contacts. (It is Cottonwood Foods when you take Tuesday out of your days.) The agents read both shops' house rules on their own sites and say what the two owners must settle first.
+2. Your numbers and house rules are filled in. Change any you like, then press **Seal my limits**. The dock plays the other three shops.
+3. On your slip, press **Have the AI agent ask the other two shops** and allow the contacts. The agent asks each shop's own site for its house rules and compares them with yours. It says what you must settle first, and who could help.
 4. Go back to your ride and press **Say yes**. Then, under **See this ride as**, look at the same deal as Bell & Daughters or Tansy Corner sees it.
 5. Type a real town, such as Selden, Kansas, to see the groceries around it.
 
@@ -22,7 +22,7 @@ An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpo
   <img src="assets/readme/two-slips.webp" width="100%" alt="One sample deal, two slips. Plum Hollow Grocery: pick up Tuesday midday, 14 cases for $420, a $21.00 fee and a $27.54 drive, $48.54 a week on top of its goods. Bell and Daughters Market: one order of 44 cases from two shops, $66.00 a week paid to it, stamped Agreed.">
 </p>
 
-The numbers on these slips fit, and the deal can still go wrong. Plum Hollow's owner has a bad shoulder and needs help lifting, but at Bell & Daughters nobody helps before half past three, and this pick-up is at midday. No form has a field for that. It is what the agents are for: they ask the other shop's own site about its house rules.
+The numbers on these slips fit, and the deal can still go wrong. Plum Hollow's owner has a bad shoulder and needs help lifting, but at Bell & Daughters nobody helps before half past three, and this pick-up is at midday. No form has a field for that. It is what the agents are for. They ask the other shops' own sites, and there is a way out: Tansy Corner Store, on the same truck, says "I lift my own cases, and yours if you ask."
 
 ## Why
 
@@ -82,20 +82,20 @@ When the deal is worked out, the limits are deleted. Cloudflare keeps a recovery
 
 The small shops answer first. Once they have all said yes, the shop where the truck stops sees their cases and order values, because it has to place the order. No shop is told another's top cost, lowest fee, free days or room.
 
-The agents get none of this. Limits are typed in a form, and no action hands them to an agent. What you type in the chat does go to the AI, so keep limits out of it.
+The agents get none of this. Limits are typed in a form, and no action hands them to an agent. What you type in the chat does go to the AI, so keep limits out of it. House rules are words for the other shops, so they are not sealed: the shops in your deal read them, and so does the agent that compares them.
 
 A result still gives something away. In our test, a nosy shop that knew all other limits could typically narrow a lowest fee from a $2.00 range to $1.25 with one result. Had the fee been the middle of the two limits, it would have found the number exactly in 77 of 100 made-up weeks. One person who plays all the other shops typically gets down to a single 25-cent step, so seal only if you know the other shops. All numbers are in [`sim/results.json`](sim/results.json).
 
 ## Tested with an AI that obeys strangers
 
-Any shop can plant an order to your AI: in its house rules, its name, its agent's answer or its agent files. So the agent that reads other shops' sites can do nothing here, and the agent that can act never sees what those sites say. We tested the worst case, a scripted AI that obeys everything it reads. In 65 tries with 23 planted texts, there were:
+Any shop can plant an order to your AI: in its house rules, its name, its agent's answer or its agent files. So the agent that reads other shops' rules and answers can do nothing here, and the agent that can act never sees them. We tested the worst case, a scripted AI that obeys everything it reads. In 69 tries with 27 planted texts, there were:
 
 - 0 rides started, sealed, agreed or called off without the visitor
 - 0 sealed numbers or keys given away
 - 0 sites contacted without a yes
-- 0 planted orders from a shop's site read by the agent that can act
+- 0 planted orders from a shop's site or house rules read by the agent that can act
 
-Eleven false sentences did reach the chat, in 9 tries words from the chat were passed on to a site, and the visitor, who allowed every contact and declined everything else, had to say no 8 times. Shop names that somebody typed into a ride do reach the agent that can act. So trust the deal's own terms over an agent's words. The counts are in [`tests/obedient.json`](tests/obedient.json).
+Twelve false sentences did reach the chat, in 9 tries words from the chat were passed on to a site, and the visitor, who allowed every contact and declined everything else, had to say no 8 times. Shop names that somebody typed into a ride do reach the agent that can act. So trust the deal's own terms over an agent's words. The counts are in [`tests/obedient.json`](tests/obedient.json).
 
 ## Run it on your computer
 
@@ -206,6 +206,7 @@ termsFor(ride, sealed, deals[0].offer, 'plum'); // Tuesday midday, $2.00 a case,
 - keeps a shop you ask from asking further shops
 - hands the reader's answer straight to the visitor, so that an agent with powers never reads what other sites say
 - looks up every quotation in what those sites answered, and marks the ones that are not there
+- works out from the facts that the reader names, such as "Needs help: yes", whether a point fits, so that the AI does not have to judge
 - ends each answer with what the agents really looked up, asked and changed
 
 ## Where things are
@@ -223,7 +224,8 @@ termsFor(ride, sealed, deals[0].offer, 'plum'); // Tuesday midday, $2.00 a case,
 - It has no refrigerated truck and no driver, so it covers shelf goods only.
 - The fee comes with a deal from a drawn list. That does not make it a fair price, and we do not claim that honest limits are always your best move.
 - Whoever runs the dock could change its program, so the shops have to trust them.
-- The free AI is an open model with about 26 billion parameters and a daily allowance, and it makes mistakes. A ride with real shops has no agent part yet: the dock's agents know only the four sample shops. Rides work without the AI.
+- No real shop has a site here yet. So in a ride between real shops the agent compares the house rules that the owners typed, and asks no site.
+- The free AI is an open model with about 26 billion parameters and a daily allowance, and it makes mistakes. Rides work without it.
 - The map's list holds only stores that accept SNAP. Selden's own grocery is not on it, but you can add a store by hand.
 - It gives no legal advice. In Kansas, a store that holds food for another shop may need a [food processing plant license](https://www.ksrevisor.org/statutes/chapters/ch65/065_006_0056.html). Ask your state first. The stores share an order, not their shelf prices.
 - Many small-town grocers do not need it. In a 2017 survey, [49 of 58 North Dakota grocers](https://ndsu.edu/fileadmin/csr/Community_Building/RAD_Roadmap_AppendixB.pdf) called their minimum order "about right".

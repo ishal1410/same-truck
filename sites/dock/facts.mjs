@@ -6,6 +6,7 @@ const ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const NAME = /^[\p{L}\p{M}\p{N} &'’.,()/#+-]{1,60}$/u;
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MAX_MILES = 1000;
+const MOST_LETTERS = 500; // of house rules, in at most ten lines
 
 // Invented shops, towns and numbers. The page labels them "sample".
 export const SAMPLE_FACTS = {
@@ -36,6 +37,15 @@ export function sampleLimits(env) {
     if (!ok) throw new Error('the secret SAMPLE_LIMITS is wrong');
     return [id, limits];
   }));
+}
+
+// House rules in the owner's own words, for people and for an AI that can change nothing. -> {ok:true, rules: [line]}, or {ok:false, field, reason}
+// Marks that nobody can see become spaces, so that nobody reads something else than what stands there.
+export function checkHouseRules(text = '') {
+  if (typeof text !== 'string') return wrong('houseRules', 'must be text');
+  const rules = text.normalize('NFC').split(/[\r\n\u2028\u2029]+/).map((line) => line.replace(/[\p{C}\s]+/gu, ' ').trim()).filter(Boolean);
+  if (rules.length > 10 || rules.join('\n').length > MOST_LETTERS) return wrong('houseRules', `must be at most ${MOST_LETTERS} letters in ten lines`);
+  return { ok: true, rules };
 }
 
 // -> {ok:true, facts:{hosts, riders, miles}} holding only known fields, or {ok:false, field, reason}

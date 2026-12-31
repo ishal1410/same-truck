@@ -74,11 +74,15 @@ function play({ messages }) {
     if (results.length) return { text: results.at(-1) };
     const [, shop] = /^Open the ride window for shop (\w+)\.$/.exec(request) ?? [];
     if (shop) return { calls: [['website_open_ride_window', { shop }]] };
-    return { calls: [/^Where does the ride of shop \w+ stand\?$/.test(request) ? ['website_get_my_ride', {}] : ['store_caller', { request }]] };
+    return { calls: [/^Where does the ride of shop \w+ stand\?$/.test(request) ? ['website_get_my_ride', {}] : ['rules_reader', { request }]] };
   }
-  assert.match(system, /^You ask shops' own sites/);
-  if (results.length) return { text: named.map((id, at) => `${SHOPS[id].name} says: ${results[at]}`).join('\n\n') };
-  return { calls: named.map((id) => [`${id}_counter`, { request: question }]) };
+  assert.match(system, /^You compare shops' house rules/);
+  // For a ride it reads the page first, which says whose sites to ask. Otherwise it asks the shops that the question names.
+  const isRide = request.startsWith('In this ride, ');
+  if (isRide && !results.length) return { calls: [['website_read_house_rules', {}]] };
+  const [ask, answers] = isRide ? [Object.keys(SHOPS).filter((id) => JSON.parse(results[0]).result.askNext.includes(`${id}_counter`)), results.slice(1)] : [named, results];
+  if (answers.length) return { text: ask.map((id, at) => `${SHOPS[id].name} says: ${answers[at]}`).join('\n\n') };
+  return { calls: ask.map((id) => [`${id}_counter`, { request: question }]) };
 }
 
 const model = createServer(async (request, reply) => {
@@ -333,7 +337,7 @@ test("Plum's agent asks the dock: the visitor seals and says yes in the dock's o
   deal = Object.fromEntries(['pickUp', 'fee', 'drive'].map((part) => [part, new RegExp(`"${part}":"([^"]+)"`).exec(chat)?.[1]]));
   const [, when, shop, town] = /^(\w+ \w+) at (.+) in (.+)$/.exec(deal.pickUp);
   const slip = await page.run("return $('#work .slip').innerText.replace(/\\s+/g, ' ')");
-  assert.ok(slip.includes(`Pick up ${when} at ${shop} in ${town}`), `${JSON.stringify(deal)}\n${slip}`);
+  assert.ok(slip.includes(`Every ${when} you pick up at ${shop} in ${town}`), `${JSON.stringify(deal)}\n${slip}`);
   assert.ok(slip.includes(`Weekly fee, ${deal.fee}`), slip);
   assert.ok(slip.includes(deal.drive.replace(' a week', '')), slip);
   deal.ticket = /Ride ticket: ([0-9a-f]{32}\.plum)/.exec(chat)?.[1];
@@ -373,27 +377,38 @@ test('Decline on a card: not one request reaches that site', { timeout }, async 
   await visit.leave();
 });
 
-test('"Have the AI agent ask ...": the dock asks both shops of the deal, each after its own card, and both answer from their own sites', { timeout }, async () => {
+test('"Have the AI agent ask ...": the dock asks the other shops of the deal, each after its own card, never the own one, and they answer from their own sites', { timeout }, async () => {
   const visit = await visitor(DOCK);
+  await visit.size(390, 844);
   await visit.press('Play this shop');
   await sealAll(visit);
   const before = Object.fromEntries(Object.entries(asked).map(([id, list]) => [id, list.length]));
   await visit.press(await visit.run("return $('.slip__ask button').textContent"));
   const both = [];
+  await visit.card();
+  const question = await visit.run("return $('#ns-msgs .ns-msg.user').textContent");
+  const others = Object.keys(SHOPS).filter((id) => id !== 'plum' && question.includes(SHOPS[id].name));
+  assert.ok(others.length === 2, 'the sample ride of Plum Hollow has two other shops');
   for (let i = 0; i < 2; i++) {
     const card = await visit.card();
     const id = idOf(/Contact (.+) on your behalf\?/.exec(card)[1]);
     assert.deepEqual([asked[id].length - before[id], visit.asked(SITES[id])], [0, []]);
     both.push(id);
     await visit.press('Allow');
+    if (i) continue;
+    // Both cards came at once. What the first shop says must not push the card of the second out of sight.
+    await visit.answers(SHOPS[id].houseRules[0]);
+    assert.deepEqual(await visit.run("const { top, bottom } = $('.ns-consent [data-d=allow]').getBoundingClientRect(); const box = $('#ns-msgs').getBoundingClientRect(); return [top >= box.top, bottom <= box.bottom]"), [true, true], 'the second "Allow" is in sight');
   }
-  const question = await visit.run("return $('#ns-msgs .ns-msg.user').textContent");
-  assert.deepEqual(both.toSorted(), Object.keys(SHOPS).filter((id) => question.includes(SHOPS[id].name)).toSorted());
-  assert.ok(both.includes('plum'));
+  assert.deepEqual(both.toSorted(), others.toSorted());
+  assert.equal(await visit.run("return $('#ns-msgs').tabIndex"), 0, 'the chat scrolls by keyboard');
   for (const id of both) {
     for (const rule of SHOPS[id].houseRules) await visit.answers(rule);
     assert.ok(asked[id].slice(before[id]).some(({ url }) => url === '/js/shop.js'), id);
   }
+  await visit.answers('Behind this answer');
+  await pause(300);
+  assert.ok(await visit.run("const box = $('#ns-msgs').getBoundingClientRect(); const { top } = [...document.querySelectorAll('#ns-msgs .ns-msg.bot:not(.ns-consent, .ns-private-note)')].at(-1).getBoundingClientRect(); return top >= box.top - 1 && top < box.bottom"), 'the answer opens at its first line');
   // The way back and the message box are in sight together, in the real chat, as the page shows it after a press on the slip's button.
   const outside = [];
   for (const [width, height] of [[1280, 640], [1280, 720], [1280, 800], [1280, 900], [768, 1024], [390, 844], [360, 640]]) {

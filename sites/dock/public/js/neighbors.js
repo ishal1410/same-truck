@@ -1,12 +1,16 @@
 // Part 2 of the page, without the page: find a neighbor, work out the cost, write the letter.
 // Every method returns plain data, or {ok:false, field, reason} when it refuses.
-import { createFinder, MAX_MILES, milesBetween } from '../data/finder.mjs';
+import { createFinder, MAX_MILES, milesBetween, townKey, townKeys } from '../data/finder.mjs';
 import { DRIVE_CENTS_PER_MILE, driveCents } from '../engine/deal.mjs';
-import { cases as inCases, dollars, longDate } from './words.js';
+import { all, cases as inCases, dollars, longDate } from './words.js';
 
 const SHORT_LIST = 12;
+const MOST_ALIKE = 5;
+const ZIP = /\b\d{5}(-\d{4})?\b/;
 const BLANK = '____';
 const LINE = '_'.repeat(20);
+// The letter's headline. A deal can have up to five shops.
+export const QUESTION = 'May neighboring stores share one order?';
 // The three real trips we know are about this much longer by road than in a straight line (docs/FACTS.md).
 const ROAD_PER_STRAIGHT_MILE = 1.4;
 const ROADMAP = 'https://ndsu.edu/fileadmin/csr/Community_Building/2024RADRoadmap_FinalReport_MainBody.pdf';
@@ -15,6 +19,56 @@ const refuse = (field, reason, more) => ({ ok: false, field, reason, ...more });
 const brief = ({ number, name, town, state, miles }) => ({ number, name, town, state, miles });
 const publicTown = ({ id, name, state, people }) => ({ id, name, state, people });
 const clean = (text) => String(text).replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 80);
+const bare = (text) => text.replace(/^[\s,]+|[\s,.]+$/g, '');
+
+// How many letters were typed wrong, left out, added or swapped between two names.
+function slips(a, b) {
+  const rows = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  for (let i = 1; i <= a.length; i++) {
+    rows.push([i]);
+    for (let j = 1; j <= b.length; j++) {
+      rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+    }
+  }
+  return rows[a.length][b.length];
+}
+
+// What may stand behind a number in the sum's form. Any other unit, like cents, would make it another number, so it stays a mistake.
+const A_WEEK = '(?:(?:a|per|/)(?:week|wk))?$';
+const DOLLARS = new RegExp(`(?:dollars?)?${A_WEEK}`);
+const UNITS = {
+  cases: new RegExp(`(?:cases?)?${A_WEEK}`), orderDollars: DOLLARS, todayDollars: DOLLARS,
+  miles: /(?:mi\.?|miles?)?(?:(?:one|each)way)?$/, feeCents: /(?:dollars?)?(?:(?:a|per|\/)case)?$/,
+};
+
+/** The number typed in a field of the sum, with or without its unit. NaN when it is none. */
+export function amountIn(field, typed) {
+  const amount = typed.toLowerCase().replace(/[$,\s]/g, '').replace(UNITS[field], '');
+  return amount ? Number(amount) : NaN;
+}
+
+/** The sum of "Would it pay?". saveCents: a week, against what the same goods cost today, less than 0 when sharing costs more. */
+export function sumUp({ cases, orderDollars, miles, feeCents, todayDollars } = {}) {
+  const errors = {};
+  const isMoney = (amount) => typeof amount === 'number' && amount > 0 && amount <= 1_000_000;
+  if (!Number.isInteger(cases) || cases < 1 || cases > 400) errors.cases = 'Enter a whole number of cases, 1 to 400.';
+  // The sum does without it. Only the share of the order and the comparison with today need it.
+  if (orderDollars !== undefined && !isMoney(orderDollars)) errors.orderDollars = 'Enter dollars, like 420.';
+  if (!(typeof miles === 'number' && miles >= 0 && miles <= 1000)) errors.miles = 'Enter road miles one way, like 21.';
+  if (!Number.isInteger(feeCents) || feeCents < 0 || feeCents > 100_000) errors.feeCents = 'Enter dollars and cents, like 1.25.';
+  if (todayDollars !== undefined && !isMoney(todayDollars)) errors.todayDollars = 'Enter dollars, like 520.';
+  const [field] = Object.keys(errors);
+  if (field) return refuse(field, errors[field], { errors });
+  const weeklyFeeCents = feeCents * cases;
+  const weeklyDriveCents = driveCents(miles);
+  const onTopCents = weeklyFeeCents + weeklyDriveCents;
+  return {
+    ok: true, cases, orderDollars, miles, feeCents, driveCentsPerMile: DRIVE_CENTS_PER_MILE, weeklyFeeCents, weeklyDriveCents, onTopCents,
+    perCaseCents: Math.round(onTopCents / cases), shareOfOrderPercent: orderDollars && Math.round(onTopCents / orderDollars * 10) / 10,
+    ...(todayDollars && { todayDollars, ...(orderDollars && { saveCents: Math.round((todayDollars - orderDollars) * 100) - onTopCents }) }),
+  };
+}
 
 /** Says of a list where its stores come from. `who` added the ones that the public list did not have. */
 export function whereFrom(stores, who) {
@@ -32,7 +86,7 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
   const finder = createFinder(read);
   const added = [];
   const known = { town: null, miles: 40, stores: [], suggestion: null, picked: null, roadMilesGuess: null, stateNames: {}, cost: null, added, deal: null };
-  const paper = { shop: '', owner: '', wholesaler: '' };
+  const paper = { shop: '', owner: '', contact: '', wholesaler: '' };
   let latest = 0;
 
   const orNotLoaded = (method) => async (asked = {}) => {
@@ -44,18 +98,50 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
     }
   };
 
+  // The towns of a state whose names are most like a misspelled one. The files go by a name's first two letters: the names with the same first
+  // letter come first, and only when none of them is one slip away, those with the same second one.
+  // ponytail: a first letter too many or too few is not caught. Reading all 2 MB of names would.
+  async function alike(name, state) {
+    const key = townKey(name);
+    const most = Math.min(3, 1 + Math.floor(key.length / 4));
+    const { shards } = await read('index.json');
+    const near = new Map();
+    for (const at of [0, 1]) {
+      if ([...near.values()].some(({ off }) => off === 1)) break;
+      const files = await Promise.all(shards.filter((shard) => shard[at] === key[at]).map((shard) => read(`towns/${shard}.json`)));
+      for (const [id, its, , where, , , people] of files.flat()) {
+        if (where !== state) continue;
+        const off = Math.min(...townKeys(its).map((other) => slips(key, other)));
+        if (off <= most) near.set(id, { id, name: its, state, people, off });
+      }
+    }
+    return [...near.values()].sort((a, b) => a.off - b.off || b.people - a.people).slice(0, MOST_ALIKE).map(publicTown);
+  }
+
   async function findTown({ town, state, id }) {
     const typed = clean(town ?? '');
-    if (!typed) return refuse('town', 'Type your town, like Selden, Kansas.');
-    if (/^\d{5}(-\d{4})?$/.test(typed)) return refuse('town', "Type the town's name, not the ZIP code.");
-    const asked = state ? `${typed.split(',')[0]}, ${clean(state)}` : typed;
+    const named = bare(typed.replace(ZIP, ''));
+    const noTown = () => refuse('town', ZIP.test(typed) ? "Type the town's name, not the ZIP code." : 'Type your town, like Selden, Kansas.');
+    if (!named) return noTown();
     const { states } = await read('index.json');
     known.stateNames = Object.fromEntries(Object.entries(states).map(([code, { name }]) => [code, name]));
+    const codeOf = (text) => Object.entries(known.stateNames).find((names) => names.some((each) => each.toLowerCase() === text.toLowerCase()))?.[0];
+    if (ZIP.test(typed) && codeOf(named)) return noTown();
+    const [name, ...rest] = named.split(',').map(bare);
+    const place = clean((state || rest.at(-1)) ?? '').replaceAll('.', '');
+    const asked = place ? `${name}, ${place}` : name;
     const found = await finder.search(asked);
     const one = found.town ?? found.towns?.find((each) => each.id === id);
     if (one) return { ok: true, town: one };
-    if (found.status === 'none') return refuse('town', `No town called ${asked}. Check the spelling, or add the state.`);
-    return refuse('state', `Which ${typed.split(',')[0]}?`, { towns: found.towns.map(publicTown), more: found.more });
+    if (found.towns) return refuse('state', `Which ${name}?`, { towns: found.towns.map(publicTown), more: found.more });
+    // "Seldn Kansas" needs no comma.
+    const [, called, its] = asked.match(new RegExp(`^(.+?)[\\s,]+(${Object.entries(known.stateNames).flat().join('|')})$`, 'i')) ?? [];
+    if (!its) return place ? refuse('state', `No state called ${place}. Type it like Selden, Kansas.`) : refuse('town', `No town called ${asked}. Check the spelling, or add the state.`);
+    const code = codeOf(its);
+    const missing = `No town called ${called} in ${known.stateNames[code]}.`;
+    const towns = await alike(called, code);
+    if (!towns.length) return refuse('town', `${missing} Check the spelling, or try the next town.`);
+    return refuse('town', `${missing} Did you mean ${towns.length === 1 ? towns[0].name : 'one of these'}?`, { towns, more: 0 });
   }
 
   function pick(store) {
@@ -88,7 +174,8 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
       suggestion: near.suggestion && brief(near.suggestion),
       note: "Miles are straight lines; roads are longer. Stores in the visitor's own town are left out. "
         + `${whereFrom(near.stores, 'The visitor')} None has joined Same Truck. `
-        + 'The suggestion is only the nearest grocery in a bigger town.',
+        + 'The suggestion is only the nearest grocery in a bigger town. '
+        + 'The list does not say whether a grocery truck stops at any of them. Say so, and that the visitor should call the store and ask.',
     };
   });
 
@@ -131,22 +218,9 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
     return { ok: true, store: brief(store) };
   }
 
-  function workOutCost({ cases, orderDollars, miles, feeCents } = {}) {
-    const errors = {};
-    if (!Number.isInteger(cases) || cases < 1 || cases > 400) errors.cases = 'Enter a whole number of cases, 1 to 400.';
-    // The sum does without it. Only the share of the order needs it.
-    if (orderDollars !== undefined && !(typeof orderDollars === 'number' && orderDollars > 0 && orderDollars <= 1_000_000)) errors.orderDollars = 'Enter dollars, like 420.';
-    if (!(typeof miles === 'number' && miles >= 0 && miles <= 1000)) errors.miles = 'Enter road miles one way, like 21.';
-    if (!Number.isInteger(feeCents) || feeCents < 0 || feeCents > 100_000) errors.feeCents = 'Enter dollars and cents, like 1.25.';
-    const [field] = Object.keys(errors);
-    if (field) return refuse(field, errors[field], { errors });
-    const weeklyFeeCents = feeCents * cases;
-    const weeklyDriveCents = driveCents(miles);
-    const onTopCents = weeklyFeeCents + weeklyDriveCents;
-    const sum = {
-      ok: true, cases, orderDollars, miles, feeCents, driveCentsPerMile: DRIVE_CENTS_PER_MILE, weeklyFeeCents, weeklyDriveCents, onTopCents,
-      perCaseCents: Math.round(onTopCents / cases), shareOfOrderPercent: orderDollars && Math.round(onTopCents / orderDollars * 10) / 10,
-    };
+  function workOutCost(asked) {
+    const sum = sumUp(asked);
+    if (!sum.ok) return sum;
     known.cost = sum;
     changed(known);
     return { ...sum };
@@ -160,7 +234,7 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
   }
 
   // What the visitor types above the letter is remembered, so that letter() alone gives the same letter. So is the deal of the slip
-  // that led to it: {sample, ride, shop, town, cases, orderCents, host:{name, town}}, or null for a letter about the search.
+  // that led to it: {sample, ride, shop, town, cases, orderCents, host:{name, town}, others:[name] when there are any}, or null for a letter about the search.
   function letter(typed = {}, deal = known.deal) {
     for (const field of Object.keys(paper)) if (field in typed) paper[field] = clean(typed[field]);
     known.deal = deal;
@@ -172,23 +246,25 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
     // Without any number it leaves lines to fill in by hand. With the cases alone it leaves the worth out.
     const order = cases ? `about ${inCases(cases)} a week${worth ? `, about ${dollars(worth)} at wholesale` : ''}` : `about ${BLANK} cases a week, about ${BLANK} at wholesale`;
     const neighbor = deal ? `${deal.host.name} in ${deal.host.town}` : picking;
+    const others = deal?.others?.length ? ` ${all(deal.others)} would add ${deal.others.length === 1 ? 'its order' : 'their orders'} too.` : '';
     const text = [
       ...(deal?.sample ? ['Sample. The shops, their towns and the numbers in this letter are invented.'] : []),
       longDate(today()),
       [`To: ${paper.wholesaler || LINE}`, `From: ${deal ? `${deal.shop}, ${deal.town}` : `${paper.shop || LINE}, ${from}`}`].join('\n'),
-      'May two stores share one order?',
+      QUESTION,
       `My store is too small to meet your weekly minimum by itself. I order ${order}.`,
-      `I would like to add my order to that of a nearby grocery. The one I have in mind is ${neighbor}. ${deal ? 'We have agreed on terms, if you allow it.' : 'That store has not agreed to anything yet.'}`,
+      `I would like to add my order to that of a nearby grocery. The one I have in mind is ${neighbor}. ${deal ? 'We have agreed on terms, if you allow it.' : 'That store has not agreed to anything yet.'}${others}`,
       'Please answer these in writing:',
       '1. Permission. May that store take in one shared order a week, shelf goods only, and pass my cases on to me for a handling fee?',
       '2. A linked account. Can you set up my store as a linked account under theirs, so that I can order from your full list at your current prices?',
       '3. Terms. Who pays if the bill is higher than expected, and how late can we change an order?',
       'This has been done before. In North Dakota, United Natural Foods Inc. (UNFI) set up small stores as linked accounts under a larger store for $2 a month. The report about it calls the arrangement unique, so I know that this is an unusual request.',
-      'The two stores would share an order, not their prices. Each sets its own shelf prices.',
-      `Thank you,\n\n${paper.owner || LINE}`,
+      'The stores would share an order, not their prices. Each sets its own shelf prices.',
+      `Thank you,\n\n${paper.owner || LINE}\nReach me at: ${paper.contact || LINE}`,
       `Source: North Dakota State University, "A Roadmap to Success for Rural Grocers", February 2025, page 12 (there called sister accounts). ${ROADMAP}`,
     ].join('\n\n');
-    return { ok: true, text, names: Object.values(paper).filter(Boolean) };
+    // Longest first: site-actions.js takes them out one by one, and a short one may be part of a longer one.
+    return { ok: true, text, names: Object.values(paper).filter(Boolean).sort((a, b) => b.length - a.length) };
   }
 
   return { findNeighbors, addStore, removeStore, pickStore, workOutCost, clearCost, letter, known: () => known };

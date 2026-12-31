@@ -62,7 +62,6 @@ test('selden, all the way to the letter', async () => {
   assert.equal(await run("return document.activeElement.id"), 'neighbors-heading');
   assert.equal(await run("return $('#sum-miles').value"), '20');
   assert.match(await text('#pay'), /What you type here stays in this browser unless you start a ride\./);
-  assert.match(await text('#pay'), /Type your cases\. The sum shows here\./);
   await type('sum-cases', '14');
   assert.match(await text('#sum-slip'), /On top of your goods\s+\$48\.10\s+For each case\s+\$3\.44/, 'the cases are enough');
   assert.doesNotMatch(await text('#sum-slip'), /Share of your order|NaN|undefined/);
@@ -79,6 +78,16 @@ test('selden, all the way to the letter', async () => {
   await type('letter-shop', '<img src=x onerror=alert(1)>');
   assert.match(await text('#letter-paper'), /From: <img src=x onerror=alert\(1\)>, Selden, Kansas/);
   assert.match(await text('#letter-paper'), /14 cases a week, about \$1,420 at wholesale/);
+});
+
+// Which lines of the letter are in the type of the headings
+const headlines = () => run("return [...document.querySelectorAll('#letter-paper p')].filter((p) => getComputedStyle(p).fontFamily.includes('Lilita')).map((p) => p.textContent)");
+
+test('the letter has its question as the headline, and a line for where to answer', async () => {
+  assert.deepEqual(await headlines(), ['May neighboring stores share one order?']);
+  assert.match(await text('#letter-paper'), /Reach me at: _{20}\s/);
+  await type('letter-contact', '12 Main Street, Selden');
+  assert.match(await text('#letter-paper'), /Reach me at: 12 Main Street, Selden\s/);
 });
 
 test('numbers taken back leave the sum, the letter and the next ride; every wrong one is named', async () => {
@@ -106,12 +115,18 @@ test('the letter can be copied whole, for a phone without a printer', async () =
   await run("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (words) => { window.copied = words; } } }); [...document.querySelectorAll('#letter button')].find((e) => e.textContent === 'Copy').click()");
   await until('window.copied');
   const copied = await run('return window.copied');
-  assert.match(copied, /^\w+ \d+, \d{4}\n\nTo: _+\nFrom: .+, Selden, Kansas\n\nMay two stores share one order\?\n\n[\s\S]+Source: North Dakota State University/);
+  assert.match(copied, /^\w+ \d+, \d{4}\n\nTo: _+\nFrom: .+, Selden, Kansas\n\nMay neighboring stores share one order\?\n\n[\s\S]+Source: North Dakota State University/);
   await until("$('#letter [role=status]').textContent === 'Copied'");
   assert.equal(await run("return [...document.querySelectorAll('#letter button')].some((e) => e.checkVisibility() && e.textContent === 'Back to your deal')"), false, 'no deal led here');
 });
 
+test('"Copied" goes as soon as the letter is another one', async () => {
+  await type('letter-owner', 'Somebody');
+  assert.equal(await run("return $('#letter [role=status]').textContent"), '');
+});
+
 test('the letter prints on one page, and nothing else prints', async () => {
+  await type('letter-contact', 'A shop with a very long name, 12345 North Main Street, Truth or Consequences 87901');
   await type('letter-shop', 'A shop with a very long name, eighty letters long, to see if one page still holds');
   await type('letter-owner', 'Somebody with a long name');
   for (const [name, paperWidth, paperHeight] of [['letter', 8.5, 11], ['a4', 8.27, 11.69]]) {
@@ -130,9 +145,10 @@ test('loading the page again keeps the search, the added store, the sum and the 
   await until("$('#stores').innerText.includes('Far Foods')");
   await run("$('#stores input[value=\"2\"]').click()");
   await type('sum-miles', '33');
-  const all = "return JSON.stringify([$('#neighbors-heading').textContent, $('#near-count').textContent, $('#stores').innerText, $('#stores :checked').value, $('#sum-lines').innerText, $('#letter-paper').innerText, $('#letter-shop').value])";
+  await type('sum-today', '1500');
+  const all = "return JSON.stringify([$('#neighbors-heading').textContent, $('#near-count').textContent, $('#stores').innerText, $('#stores :checked').value, $('#sum-lines').innerText, $('#sum-pays').innerText, $('#letter-paper').innerText, $('#letter-shop').value])";
   const before = await run(all);
-  assert.match(before, /Far Foods/);
+  assert.match(before, /Far Foods[\s\S]*You would (save|lose)[\s\S]*Truth or Consequences/);
   assert.match(before, /in a straight line\. You added 1 of these\. The rest are from a public list of real stores\. None has joined Same Truck\./);
   await b.go(`${DOCK}/`);
   await until("!$('#letter').hidden");
@@ -148,6 +164,71 @@ test('loading the page again keeps the search, the added store, the sum and the 
   await until("!$('#stores').innerText.includes('Far Foods')");
   assert.match(await text('#near-count'), /These are real stores from a public list\. None has joined/);
   assert.equal(await run("return document.activeElement === $('#stores :checked')"), true);
+});
+
+test('the list and its suggestion say that nobody here knows where a truck stops, and what to do', async () => {
+  await visit();
+  await search('Selden, Kansas');
+  await until("!$('#neighbors').hidden");
+  assert.match(await text('#list'), /^Pick the store you would share with\s+The list does not say where a grocery truck stops\. Call the store and ask\./);
+  assert.match(await text('#stores'), /Suggestion\s+nearest in a bigger town\. We do not know if a truck stops there\./);
+});
+
+test('while nothing is typed, the slip says in words what the grey example comes to, and the example goes nowhere', async () => {
+  assert.equal(await text('#sum-wait'), 'An example: 14 cases for $420 a week. With Jamboree Foods that comes to $48.10 a week on top of the goods, $3.44 a case. Type your own numbers to see yours.');
+  await run("$('#open-letter').click()");
+  assert.match(await text('#letter-paper'), /about ____ cases a week, about ____ at wholesale/);
+  assert.equal(await run("return $('#sum-cases').value + $('#sum-order').value"), '');
+  await run("$('#stores input[value=\"2\"]').click()");
+  assert.doesNotMatch(await text('#sum-wait'), /Jamboree|\$48\.10/, 'it is worked out for the picked store');
+  await run("$('#stores input[value=\"1\"]').click()");
+  await type('sum-order', '750');
+  assert.equal(await text('#sum-wait'), 'Type your cases. The sum shows here.');
+});
+
+test('after the sum comes one order of steps: call, ask the wholesaler, then the ride', async () => {
+  assert.match(await text('.next'), /^What to do next\s+Call Jamboree Foods in Hoxie\. Does a grocery truck stop there, and on what day\?\s+Ask the wholesaler for written permission\.[^]*Write to the wholesaler\s+Start the ride\.[^]*Start a ride with this shop$/);
+  assert.deepEqual(await run("return [...document.querySelectorAll('.steps > li')].map((step) => step.querySelector('button')?.id ?? null)"), [null, 'open-letter', 'start-ride']);
+  assert.equal(await run("return [...document.querySelectorAll('.steps .button:not(.button--plain)')].map((e) => e.id).join()"), 'open-letter', 'the lit one is the next to press');
+  const edges = (parts, side) => run(`return new Set([...document.querySelectorAll('${parts}')].map((e) => Math.round(e.getBoundingClientRect().${side}))).size`);
+  assert.equal(await edges('.steps .button', 'top'), 1, 'the buttons stand on one line');
+  await b.size(390, 844);
+  assert.equal(await edges('.steps p', 'left'), 1, 'the texts have one edge');
+  await b.size(1280, 800);
+});
+
+test('a number with its unit works in every field of the sum, and the hint names the field that does not', async () => {
+  for (const [field, typed] of [['cases', '25 cases'], ['order', '$750 a week'], ['miles', '21 miles'], ['fee', '$1.25 a case']]) await type(`sum-${field}`, typed);
+  assert.equal(await run("return !!$('#sum .field__error:not([hidden])')"), false);
+  assert.match(await text('#sum-slip'), /Fee, 25 cases at \$1\.25[^]*On top of your goods\s+\$63\.38/);
+  await type('sum-miles', '34 km');
+  assert.equal(await text('#sum-wait'), 'Type the road miles. The sum shows here.');
+  assert.equal(await text('#sum-miles-e'), 'Enter road miles one way, like 21.');
+  await type('sum-miles', '21 miles');
+});
+
+test('what the same goods cost today: the slip says yes or no; without it, all is as before', async () => {
+  const asBefore = 'It pays if the same goods cost you at least $2.54 a case more today, with your own driving counted.';
+  assert.equal(await text('#sum-pays'), asBefore);
+  // $750.00 for the goods and $63.38 on top
+  for (const [typed, answer, today] of [
+    ['$900 a week', 'Yes. You would save $86.62 a week.', '$900.00'], ['800', 'No. You would lose $13.38 a week.', '$800.00'], ['813.38', 'You would pay the same.', '$813.38'],
+  ]) {
+    await type('sum-today', typed);
+    assert.deepEqual(await run("return [$('#sum-pays b').textContent, $('#sum-pays').textContent]"), [answer, `${answer} With the goods it comes to $813.38, and today you pay ${today}.`]);
+  }
+  await type('sum-order', '');
+  assert.equal(await text('#sum-pays'), `${asBefore} For a yes or no, also type what your order costs.`);
+  await type('sum-today', 'much');
+  assert.equal(await text('#sum-wait'), 'Type what you pay today. The sum shows here.');
+  await type('sum-today', '');
+  assert.equal(await text('#sum-pays'), asBefore);
+});
+
+test('the form of a ride gets the miles as a plain number', async () => {
+  assert.equal(await run("return $('#sum-miles').value"), '21 miles');
+  await run("$('#start-ride').click()");
+  assert.equal(await run("return $('[name=\"small1.miles.truck1\"]').value"), '21');
 });
 
 test('a search sent before the scripts have arrived is answered once they have', async () => {
@@ -192,6 +273,37 @@ test('a town that is not found', async () => {
   assert.equal(await run("return document.activeElement.id + $('#town').getAttribute('aria-invalid')"), 'towntrue');
 });
 
+test('a misspelled town in a known state: the nearest names there, to press', async () => {
+  await visit();
+  await search('Pallisade, Nebraska');
+  await until("$('#search .choices')");
+  assert.match(await text('#search .choices'), /^No town called Pallisade in Nebraska\. Did you mean Palisade\?\s+Palisade, Nebraska\s+277 people$/);
+  await run("$('#search .choices button').click()");
+  await until("!$('#neighbors').hidden");
+  assert.equal(await run("return $('#town').value + !!$('.choices')"), 'Palisade, Nebraskafalse');
+});
+
+test('a search that is slower than the next one says nothing any more', async () => {
+  await visit();
+  const held = [];
+  let isHolding = true;
+  b.on(({ method, params }) => {
+    if (method !== 'Fetch.requestPaused' || !isHolding) return;
+    if (/\/se\.json/.test(params.request.url)) b.send('Fetch.continueRequest', { requestId: params.requestId }); else held.push(params.requestId);
+  });
+  await b.send('Fetch.enable', { patterns: [{ urlPattern: '*/data/towns/*' }] });
+  await search('Seldn, Kansas');
+  for (let i = 0; i < 80 && held.length < 5; i++) await b.sleep(50);
+  assert.ok(held.length >= 5, 'the misspelled one waits for its files');
+  await search('Selden, Kansas');
+  await until("!$('#neighbors').hidden");
+  isHolding = false;
+  for (const requestId of held) await b.send('Fetch.continueRequest', { requestId });
+  await b.send('Fetch.disable');
+  await b.sleep(400);
+  assert.deepEqual(await run("return [!!$('#search .choices'), $('#search .button').textContent, document.activeElement.id]"), [false, 'Find a neighbor', 'neighbors-heading']);
+});
+
 test('several towns with one name', async () => {
   await visit();
   await search('Selden');
@@ -207,7 +319,8 @@ test('a town with no store near it: look farther, or add one', async () => {
   await search('Tonopah, Nevada');
   await until("$('#none .notice')");
   assert.match(await text('#none'), /The list has no grocery in another town within 40 miles\./);
-  assert.equal(await run("return $('#map').hidden && $('#list').hidden && $('#start-ride').hidden"), true);
+  assert.equal(await run("return $('#map').hidden && $('#list').hidden && !$('#start-ride').checkVisibility()"), true);
+  assert.match(await text('.next'), /^What to do next\s+Call a neighbor\. Does a grocery truck stop there, and on what day\?\s+Ask the wholesaler/);
   assert.match(await text('#sum-wait'), /^Type your cases and the road miles\. The sum shows here\.$/);
   await run("$('#none .button--plain').click()");
   assert.equal(await run("return document.activeElement.id"), 'add-name');
@@ -221,6 +334,24 @@ test('a town with no store near it: look farther, or add one', async () => {
   await until("$('#none .notice')");
   await run("$('#none .button').click()");
   await until("$('#stores .store')");
+});
+
+test('the letter of a sample deal: the same headline, nothing copied yet, and a tag that stands out from the ground', async () => {
+  await visit();
+  const press = (words) => run(`[...document.querySelectorAll('#work button')].find((e) => e.textContent === '${words}').click()`);
+  await run("$('[aria-label=\"Play this shop: Plum Hollow Grocery\"]').click()");
+  await until("$('#work form')");
+  await press('Seal my limits');
+  await until("$('#work .slip')");
+  await press('Say yes');
+  await until("$('#work .slip__stamp')");
+  await run("$('#letter-pass [role=status]').textContent = 'Copied'");
+  await press('Write to the wholesaler');
+  assert.match(await text('#letter-paper'), /^Sample\./);
+  assert.deepEqual(await headlines(), ['May neighboring stores share one order?']);
+  assert.equal(await run("return $('#letter-pass [role=status]').textContent"), '');
+  assert.notEqual(...await run("return ['#letter-sample', '#letter'].map((part) => getComputedStyle($(part)).backgroundColor)"));
+  await shot('letter-sample-1280', '#letter');
 });
 
 test('data files that do not load each get a plain answer and a way to try again', async () => {
@@ -270,6 +401,7 @@ test('every width: readable, reachable by keyboard, nothing cut off; pictures', 
     await until("!$('#neighbors').hidden");
     await type('sum-cases', '14');
     await type('sum-order', '420');
+    await type('sum-today', '500');
     await run("$('#open-letter').click(); document.activeElement.blur(); scrollTo(0, 0)");
     assert.deepEqual(await b.eval(`(${audit})()`), [], `at ${width}`);
     if (width === 1280 || width === 390) {
@@ -282,7 +414,7 @@ test('every width: readable, reachable by keyboard, nothing cut off; pictures', 
 });
 
 test('pictures of every plain answer', async () => {
-  const sites = [['not-found', 'Seldn', '#search .field__error', '.first'], ['which-town', 'Washington', '#search .choices', '.first'], ['no-store', 'Tonopah, Nevada', '#none .notice', '#neighbors'], ['city', 'Chicago, Illinois', '#stores .store', '#neighbors']];
+  const sites = [['not-found', 'Seldn', '#search .field__error', '.first'], ['did-you-mean', 'Seldn, Kansas', '#search .choices', '.first'], ['example', 'Selden, Kansas', '#stores .store', '#pay'], ['which-town', 'Washington', '#search .choices', '.first'], ['no-store', 'Tonopah, Nevada', '#none .notice', '#neighbors'], ['city', 'Chicago, Illinois', '#stores .store', '#neighbors']];
   for (const width of [1280, 390]) {
     for (const [name, town, sign, part] of sites) {
       await visit(width, width < 500 ? 844 : 800);

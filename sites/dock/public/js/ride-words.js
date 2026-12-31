@@ -1,7 +1,7 @@
 // What part 3 says about a ride. A state is {status, me, ride, deal, limits}: js/ride.js makes it.
 import { all, cases, cents, DAYS, dollars, either, miles } from './words.js';
 
-export const CANCEL_REASONS = { cooler: 'The cooler broke', order: 'The order changed', road: 'The road is shut', closed: 'We are closed', other: 'Something else' };
+export const CANCEL_REASONS = { cooler: 'The cooler broke', order: 'The order changed', rules: 'Our house rules clash', road: 'The road is shut', closed: 'We are closed', other: 'Something else' };
 
 const CHANGES = {
   rider: { cost: 'a higher top cost', time: 'more days and times', room: 'fewer cases', bill: 'a smaller order', distance: 'a longer drive' },
@@ -19,12 +19,25 @@ export function whatHelps(role, { need, kinds }) {
 
 const TIMES = { morning: 'in the morning', midday: 'at midday', afternoon: 'in the afternoon' };
 
-/** What the button on a sample slip has the assistant ask. The message goes to an AI, so it holds public names, the day and the time, and no number. */
-export function clashQuestion({ host, riders, day, window }, me) {
-  const small = riders ?? [me];
-  const alone = small.length === 1;
-  return `${all(small.map(({ name }) => name))} would pick up ${alone ? 'its order' : 'their orders'} at ${host.name} on ${DAYS[day]} ${TIMES[window]}. `
-    + `Read the house rules of ${alone ? 'both shops' : 'all of them'}. What would clash?`;
+/** What the button on a slip has the assistant ask. The message goes to an AI, so it holds public names, the day and the time, and no number.
+    isSample: the other shops have their house rules on their own sites. Real shops have all of them on this page. */
+export function clashQuestion({ host, riders, others = [], day, window }, me, isSample) {
+  const drivers = riders ?? [me];
+  const too = others.length ? `, and ${all(others)} ${others.length === 1 ? 'picks' : 'pick'} up there too` : '';
+  return `In this ride, ${all(drivers.map(({ name }) => name))} would pick up ${drivers.length === 1 ? 'its order' : 'their orders'} at ${host.name} on ${DAYS[day]} ${TIMES[window]}${too}. `
+    + `${isSample ? "Compare my house rules on this page with those on the other shops' own sites." : 'Compare the house rules that the owners wrote on this page.'} What would clash${others.length ? ', and who could help' : ''}?`;
+}
+
+/** What an owner can send the others about the points that the agent wants settled. The owner reads it before. */
+export function settleNote({ host, day, window }, { name }, settle) {
+  return `About picking up at ${host.name} on ${DAYS[day]} ${TIMES[window]}: before I say yes, can we settle this?\n${settle.map(({ about, says }) => `- ${about}: ${says}`).join('\n')}\n${name}`;
+}
+
+/** Which real shops of a deal wrote no house rules, and what to ask them instead. -> null when all did */
+export function toAsk({ approvals, houseRules }) {
+  const none = approvals.filter(({ id }) => !houseRules.some((shop) => shop.id === id)).map(({ name }) => name);
+  if (!none.length) return null;
+  return `${houseRules.length ? `${all(none)} wrote none.` : 'Nobody wrote any.'} Before you say yes, ask on the phone: who lifts the cases, when does the door close, what if someone is late, and whose boxes?`;
 }
 
 const inTown = ({ name, town }) => `${name} in ${town}`;
@@ -69,7 +82,7 @@ function noDeal(role, without) {
 function calledOff({ me, ride, deal }) {
   if (deal?.reason === 'update') return 'The dock canceled this ride, because an update changed its list or its rules. Everything sealed is deleted.';
   const mine = ride.events.some(({ what, party }) => what === 'canceled' && party === me.id);
-  const why = deal?.reason && deal.reason !== 'other' ? ` ${CANCEL_REASONS[deal.reason]}.` : '';
+  const why = { other: mine ? '' : ' No reason was given.' }[deal?.reason] ?? (deal?.reason ? ` ${CANCEL_REASONS[deal.reason]}.` : '');
   return `${mine ? 'You' : 'A shop'} called it off.${why}`;
 }
 
@@ -96,11 +109,13 @@ export function standing(state) {
     ? [...lit('Open', 'Sealed', 'Deal'), { label, stop: true, now: true }]
     : [...lit('Open'), { label, stop: true, now: true }, { label: 'Deal' }, { label: 'Agreed' }]);
   switch (status) {
-    case 'deal':
+    case 'deal': {
+      const saidYes = (deal.approvals ?? []).some(({ id, approved }) => id === me.id && approved);
       return {
         picture: 'deal', lamps: [...lit('Open', 'Sealed'), { label: 'Deal', on: true, now: true }, { label: 'Agreed' }],
-        sentence: deal.waitingFor.length ? 'There is a deal. The small shops answer first.' : 'There is a deal. Everyone in it must say yes.',
+        sentence: saidYes ? 'You said yes. Now the others answer.' : deal.waitingFor.length ? 'There is a deal. The small shops answer first.' : 'There is a deal. Everyone in it must say yes.',
       };
+    }
     case 'agreed':
       return { picture: 'agreed', lamps: [...lit('Open', 'Sealed', 'Deal'), { label: 'Agreed', on: true, now: true }], sentence: 'Everyone said yes. The ride is on.' };
     case 'none':
@@ -121,11 +136,11 @@ export function standing(state) {
 
 // Every deal says these five things. `through` is the shop where the truck stops, or "you" when it reads its own slip.
 const dealSays = (through, small) => [
+  ['First', "Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license."],
   ['Goods', `Shelf goods only. Broken or missing ones are claimed through ${through} by whoever ordered them.`],
   ['Money', `${small ? 'You pay for your cases' : 'Each small shop pays for its cases'} before the order goes in. The wholesaler bills ${through}. If the bill is higher, each shop pays for its own cases.`],
-  ['Fee', 'It was drawn. It is not a middle or a fair price.'],
+  ['Fee', 'Drawn by lot: a middle price would give sealed limits away. It is not a fair price.'],
   ['Calling off', 'Anyone may, before the order goes in. After that, each shop pays for what it ordered.'],
-  ['First', "Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license."],
 ];
 
 // How the deal compares with the numbers typed in this browser. Null when those are not the numbers in the deal.
@@ -163,7 +178,7 @@ export function slipOf({ status, me, ride, deal, limits }) {
     mine: approvals.some(({ id, approved }) => id === me.id && approved),
     note: noteFor(terms, limits),
   };
-  const day = `${DAYS[terms.day]} ${terms.window}`;
+  const day = `Every ${DAYS[terms.day]} ${terms.window}`;
   if (terms.role === 'host') {
     return {
       when: day, where: 'They pick up at your shop', ...answers, terms: dealSays('you', false), again: [`${cents(terms.weeklyFeeCents)} a week`, 'paid to you for one shared order'],
@@ -178,7 +193,7 @@ export function slipOf({ status, me, ride, deal, limits }) {
   const onTop = cents(terms.weeklyFeeCents + terms.weeklyDriveCents);
   const order = limits?.cases === terms.cases ? `, ${dollars(limits.orderCents / 100)}` : '';
   return {
-    when: `Pick up ${day}`, where: `at ${terms.host.name} in ${terms.host.town}`, ...answers, terms: dealSays(terms.host.name, true), again: [`${onTop} a week`, 'on top of goods'],
+    when: day, where: `you pick up at ${terms.host.name} in ${terms.host.town}`, ...answers, terms: dealSays(terms.host.name, true), again: [`${onTop} a week`, 'on top of goods'],
     lines: [
       ['Your order', `${cases(terms.cases)}${order}`],
       [`Weekly fee, ${cents(terms.feeCents)} a case`, cents(terms.weeklyFeeCents)],

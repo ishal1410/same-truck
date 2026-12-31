@@ -8,11 +8,18 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
 
 1. **First screen** (built in `design/first-screen.html`): name, one sentence, one short line about agents, sealed limits and
    everyone's yes, town search, "Try it with four sample shops".
-2. **Your neighbors**, after a search. Real stores around the town, drawn at their true distance and direction, and as
-   a list with miles. One is marked as a suggestion: the nearest grocery in a bigger town. "Is a store missing? Add it."
+2. **Your neighbors**, after a search. A misspelled town whose state is known gets the nearest names in that state to choose from; a ZIP code
+   gets told to type the town's name. Real stores around the town, drawn at their true distance and direction, and as
+   a list with miles. One is marked as a suggestion: the nearest grocery in a bigger town. The list does not know where a truck stops:
+   the page says so above the list and beside the suggestion, and says to call and ask. "Is a store missing? Add it."
    **Would it pay?** Cases a week, road miles and fee give the week's fee, the week's drive and the cost per case; with the order
-   value also its share of the order. The numbers stay in this browser unless a ride is started, and the page says so. Two ways on:
-   start a ride with this shop, or print or copy the letter to the wholesaler.
+   value also its share of the order. With what the same goods cost today, driving included, the slip says yes or no and what the shop would
+   save or lose a week. Every field takes a number with its unit. While nothing is typed, the slip says in words what the grey example in the
+   fields comes to for the picked store; the fields stay empty, because their numbers go on into the letter and the ride. The numbers stay in
+   this browser unless a ride is started, and the page says so.
+   **What to do next**, in one order: call the neighbor (does a truck stop there, and on what day), ask the wholesaler for written permission
+   (the letter, to print or copy; its button is the lit one), start a ride with this shop. The letter has a line for a phone number or an address.
+   **Why this exists** follows, before the ride: the words of the owner in Selden, our own count of the government's list, and two facts from North Dakota.
 3. **The ride.**
    - A card for every shop: the truck stops here, or too small for the truck; sealed or not yet; for a sample shop, a
      link to its own site.
@@ -22,6 +29,8 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
      the button it says who reads the limits, and that a locked copy can stay in Cloudflare's backup for 30 days. An invited shop first
      reads who asks for what (`whyInvited`), what this page is, and: "Whoever sent you this link can answer for every other shop here.
      Seal only if you know them."
+     Below the limits, and marked "Not sealed", stand the **house rules**: who lifts, when a door closes, what if someone is late, whose boxes. In a
+     sample ride they are filled in with those of the shop's own site, and the visitor can change them. Real shops write their own, if they like.
    - In a sample ride a labeled switch, **See this ride as**, with the four shops. It shows the same ride as each of them sees it: before
      the small shops have said yes, the shop where the truck stops sees only their names; afterwards their cases and order values;
      never a limit. Beside the shop the visitor plays it says "you"; at the other three the buttons are off and one line says that the
@@ -32,12 +41,16 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
      deal costs more than my top cost. Or what was in the way and what I can change (one of these, or all of these), with
      "Try again", which keeps my own last numbers in this browser tab. When another order won the truck, it says that more
      cases or a higher top cost can change that.
-   - Before "Say yes", **Have the AI agent ask [the other shop]**: one button that has the assistant ask the other shop's own site about
-     its house rules and compare them with this shop's. It fills in the question and sends it; the visitor still allows the contact. Until
+   - Before "Say yes", **Have the AI agent ask [the other shops]**: one button that has the assistant ask the own site of every other shop in the deal about
+     its house rules and compare them with those in this shop's form. It never asks the own shop's site: the visitor is that shop. It fills in the question and sends it; the visitor still allows the contact. Until
      it was pressed once in a ride it is the lit button of the slip, and "Say yes" is the plain one. The dock's window has no such button.
-     When the agents have answered, **what they found stands on the slip**, right above "Say yes": what to settle first with that shop, and what fits.
+     When the agents have answered, **what they found stands on the slip**, right above "Say yes": what to settle first, a way out when a third shop offers
+     help in its own words, what fits, and what to know before driving. "Copy this for ..." puts the open points into a message; until it was pressed, it is the
+     lit button.
      It is lilac like the agent's words in the chat, plain text only, says that an AI found it and can be wrong, and stays there after everyone has
      agreed. Only the slip of the shop the visitor plays has it.
+   - With real shops the slip shows the **house rules** of every shop in the deal in its own words. When at least two of them wrote some, the button
+     says "Have the AI agent compare them"; what it finds stands on the slip in the same way. Who wrote none is named, with the four things to ask on the phone.
    - The letter opened from an agreed slip holds that deal: this shop, its cases and order value, the other shop, "We have agreed on terms,
      if you allow it". From a sample ride it carries the tag "Sample". "Back to your deal" leads back.
    - The shop where the truck stops waits until the small shops have said yes, sees their orders, and answers last.
@@ -52,8 +65,7 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
    Another names the four sites it can ask, with links. Four ready-made questions, the clash first and lit; a press sends the question and
    shows the chat. While a ride is open, a row above the chat leads back to it ("Back to your ride", "Back to your deal"); when the agents' points are on
    the slip, the row says so, and its button is lit and leads to them. The first screen has a link to this part.
-5. **Why this exists, and how it behaves.** Four sourced facts, one of them our own count of the government's list (`data/counts.json`);
-   how it is kept safe, with the result of the test in which an AI obeys
+5. **How it is kept safe, and how it behaves.** How it is kept safe, with the result of the test in which an AI obeys
    every order planted in other shops' texts (`tests/obedient.json`); what 10,000 made-up weeks show; what one result gives
    away, next to splitting the difference, in one sentence with the table folded under it; what it cannot do yet. Every number comes from
    `FACTS.md`, `data/counts.json` or `sim/results.json`.
@@ -70,11 +82,12 @@ data, refuse with `{ok:false, reason, field}` and never return a sealed limit.
 | Method | Does |
 |---|---|
 | `findNeighbors({town, state, miles})` | search and stores, from `data/finder.mjs` |
-| `workOutCost({cases, orderDollars, miles, feeCents})` | the sum in part 2 |
+| `workOutCost({cases, orderDollars, miles, feeCents, todayDollars})` | the sum in part 2; `todayDollars`, what the same goods cost the shop now, may be left out |
 | `letter()` | the letter's text, from what the page knows |
 | `startRide({kind:'sample', as})` or `startRide({kind:'real', me, shops, miles})` | starts a ride and opens it on the page |
 | `openRide(link)` | opens a ride from an invite link or from the rides this browser knows |
-| `rideState()` | the open ride: shops, who sealed, this shop's status, terms, what was in the way, events |
+| `rideState()` | the open ride: shops, who sealed, this shop's status, terms, who wrote house rules (never what), what was in the way, events |
+| `houseRules()` | the words of the shops in the deal, for `rules_reader` only |
 | `checkTyped()` | what the form warns about before sealing; for the page only, never for an agent |
 | `sealTyped()` | seals what is typed in the form; returns only `{ok, status}` |
 | `approve({termsId})`, `cancel({reason})` | this shop's own deal |
@@ -88,14 +101,19 @@ at midnight UTC and that nothing is lost; everything else on the page goes on wo
 ## 3. The dock's network `same_truck`
 
 `dock_clerk` (front) helps a shop owner find a neighbor, see the cost, run a ride and understand a result.
-`store_caller` asks shops' own sites what no form asks ("can I pick up after two?"). It pictures one pick-up and goes through it point by point: who
-lifts, whether a door closes early on some days, what happens when somebody is late, boxes and vehicle. For each point it quotes both shops, says what
-happens, and only then gives its verdict, **Fits** or **Settle this first**. It has no tool of the dock, so it knows nothing of the
-ride: the question holds the day and the time. `neighbor_reader` in the kit works the same way, and a test keeps the two methods equal.
+`rules_reader` compares house rules, which no form asks about ("can I pick up after two?"). For a ride it first reads what the owners wrote on this page and whose
+sites to ask; then it asks those shops' own sites. Real shops have no site here, so in their rides it asks nobody. It pictures one pick-up and goes through it
+point by point: who lifts, whether a door closes early on some days, what happens when somebody is late, boxes and vehicle, and whether a third shop on the same
+truck offers a way out. It has one read action and none that changes anything.
+`neighbor_reader` in the kit works the same way, and a test keeps the two methods equal.
+
+**The AI names facts, code draws the conclusion.** Behind each quotation the agent notes in bold what it means, such as **Needs help: yes.** or **Help there: at
+times.** `kit/chat-care.js` works out from these facts whether a point fits. Before December 31, 2026 the agent gave the verdict itself. Then a changed date in
+its input was enough to turn "the forklift does it" into a clash, with every fact right.
 
 Three things about that answer are code, in `kit/chat-care.js`, on all five sites:
-- **It goes straight to the visitor.** The agent that reads other shops' sites can do nothing on this page. The agent that can act (`dock_clerk`,
-  `shop_counter`) never gets to read what those sites say, also not later: the chat's memory keeps only a note that they were asked. After a shop had its
+- **It goes straight to the visitor.** The agents that read other shops' words can do nothing on this page. The agent that can act (`dock_clerk`,
+  `shop_counter`) never gets to read those words, also not later: the chat's memory keeps only a note that they were asked. After a shop had its
   say, the message shows words only: buttons, forms and links from the agents are dropped, because a press speaks for the visitor. A shop that fails or
   takes longer than 45 seconds is reported in our words, because the runtime's repeat what stands in the shop's files.
 - **What must be settled stands first**, what fits below it. Only the four points count, each once. When there are two verdicts on one, the stricter
@@ -112,6 +130,7 @@ that can act; the page's own dialogs stand behind it.
 | `work_out_cost` | read | clerk | |
 | `get_ride` | read | clerk | `rideState()`; says plainly that limits are not in it |
 | `get_letter` | read | clerk | |
+| `read_house_rules` | read | rules_reader | `{driver, truckStopsAt, alsoPicksUpThere?, when, theirWords:{shop: words}, wroteNone, askNext}`; `look/chat-care.js` treats `theirWords` like another site's answer |
 | `start_ride` | irreversible | clerk | the dialog says what the dock will store and for how long |
 | `seal_limits` | irreversible | clerk | takes nothing: it seals what the visitor typed on the page. The dialog shows the numbers; the agent never does |
 | `approve_deal` | irreversible | clerk | takes `termsId` from `get_ride`; the dialog shows the slip |
@@ -121,7 +140,7 @@ that can act; the page's own dialogs stand behind it.
 `dealHash`: it covers the case count, so whoever has it can find the count by trying 1 to 400.
 
 The clerk never asks for limits in the chat. If someone types them there anyway, it says that the form is the private way.
-Partners of `store_caller`: the four shop networks.
+Partners of `rules_reader`: the four shop networks.
 
 ## 4. What the dock shares with other sites (its bridge)
 
@@ -152,7 +171,7 @@ One template in `kit/`, one settings file for each shop: name, town, role, truck
 times, road miles to the others, house rules in the owner's own words, partners, place for the forecast. `kit/make-shop.mjs`
 turns a settings file into a finished site. Every page says "Sample shop" where it cannot be missed.
 
-The page: the shop's own sign and scene, what it says about itself, its house rules, the forecast for the next pick-up
+The page: the shop's own sign and scene with a link "Ask our AI agent" to its assistant, what it says about itself, its house rules, the forecast for the next pick-up
 days, and its assistant. The forecast is real: the US National Weather Service, for Hoxie, Kansas, the area the real
 story comes from, and the page says so.
 
@@ -162,11 +181,12 @@ no form would catch.
 
 Private context: only `shop_counter` has `allow` rules, and only for `ride_ticket` (from the dock, to the dock, and back to the
 visitor). A `to_downstream` rule sends the value to every partner that agent calls, so the agent that calls other shops has
-none. The same holds on the dock: `store_caller` has no `allow` rules.
+none. The same holds on the dock: `rules_reader` has no `allow` rules.
 
 | Action | Effect | Shared with |
 |---|---|---|
 | `get_shop_facts` | read | every site |
+| `get_truck_days` | read | every site |
 | `get_forecast` | read | every site |
 
 House rules must hold something that matters to a neighbor and that no field covers, for example who lifts the cases, when

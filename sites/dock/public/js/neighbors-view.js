@@ -2,11 +2,13 @@
 import { MAX_MILES } from '../data/finder.mjs';
 import { $, busy, el, handOn, notice, svg } from './dom.js';
 import { drawMap } from './map.js';
-import { whereFrom } from './neighbors.js';
-import { cases, cents, count, miles as inMiles, people } from './words.js';
+import { amountIn, QUESTION, sumUp, whereFrom } from './neighbors.js';
+import { all, cases, cents, count, dollars, miles as inMiles, people } from './words.js';
 
 const FIRST_ROWS = 7;
 const MOST_ROWS = 60;
+// The fields of the sum, as the slip names the ones that it still waits for.
+const SUM_FIELDS = { cases: 'your cases', orderDollars: 'what your order costs', miles: 'the road miles', feeCents: 'the fee', todayDollars: 'what you pay today' };
 
 /** tab: keeps the search until this tab is closed. -> {render(known), arrive(), openLetter(deal), closeLetter()} */
 export function showNeighbors(neighbors, { startRide, tab }) {
@@ -43,8 +45,15 @@ export function showNeighbors(neighbors, { startRide, tab }) {
   }
 
   const search = $('#search');
+  let looks = 0;
   async function look(asked) {
-    const found = await busy($('.search__row .button', search), 'Looking', () => neighbors.findNeighbors(asked));
+    looks += 1;
+    const turn = looks;
+    const button = $('.search__row .button', search);
+    const work = () => neighbors.findNeighbors(asked);
+    const found = await (button.hasAttribute('aria-busy') ? work() : busy(button, 'Looking', work));
+    // Someone has looked again in the meantime.
+    if (turn !== looks) return;
     answer(search, found, look);
     if (found.ok) reach($('#neighbors-heading'));
   }
@@ -114,7 +123,7 @@ export function showNeighbors(neighbors, { startRide, tab }) {
       el('span', { class: 'store__sign' },
         el('b', {}, store.name), el('span', { class: 'store__miles' }, `${store.miles} mi`),
         el('span', { class: 'store__town' }, `${store.town}, ${store.state}`, store.added ? ', added by you' : ''),
-        store === suggestion ? el('span', { class: 'store__why' }, el('span', { class: 'tag' }, 'Suggestion'), ' nearest in a bigger town') : null)), store.added ? takeOff(store) : null)));
+        store === suggestion ? el('span', { class: 'store__why' }, el('span', { class: 'tag' }, 'Suggestion'), ' nearest in a bigger town. We do not know if a truck stops there.') : null)), store.added ? takeOff(store) : null)));
     const left = Math.min(stores.length, MOST_ROWS) - rows;
     $('#more').hidden = left <= 0;
     $('#more').textContent = `Show ${left} more`;
@@ -131,9 +140,11 @@ export function showNeighbors(neighbors, { startRide, tab }) {
   // ---- Would it pay?
 
   const sum = $('#sum');
-  const typed = (field) => { const text = sum.elements[field].value.replace(/[$,\s]/g, ''); return text ? Number(text) : NaN; };
+  const isTyped = (field) => sum.elements[field].value.trim() !== '';
+  const typed = (field) => amountIn(field, sum.elements[field].value);
+  const ifTyped = (field) => (isTyped(field) ? typed(field) : undefined);
   const readSum = () => ({
-    cases: typed('cases'), orderDollars: sum.elements.orderDollars.value.trim() ? typed('orderDollars') : undefined, miles: typed('miles'), feeCents: Math.round(typed('feeCents') * 100),
+    cases: typed('cases'), orderDollars: ifTyped('orderDollars'), miles: typed('miles'), feeCents: Math.round(typed('feeCents') * 100), todayDollars: ifTyped('todayDollars'),
   });
   const wrong = (field, reason) => {
     const input = sum.elements[field];
@@ -144,17 +155,40 @@ export function showNeighbors(neighbors, { startRide, tab }) {
   };
   function workOut(event) {
     const worked = neighbors.workOutCost(readSum());
-    for (const field of ['cases', 'orderDollars', 'miles', 'feeCents']) {
+    for (const field of Object.keys(SUM_FIELDS)) {
       // While someone types, only take a complaint away. Complain when they leave the field.
       if (!worked.errors?.[field]) wrong(field);
-      else if (event?.type === 'change' && event.target.name === field && sum.elements[field].value.trim()) wrong(field, worked.errors[field]);
+      else if (event?.type === 'change' && event.target.name === field && isTyped(field)) wrong(field, worked.errors[field]);
     }
-    if (!worked.ok) neighbors.clearCost();
+    if (!worked.ok) { neighbors.clearCost(); sayWhatIsMissing(); }
     remember();
   }
   sum.addEventListener('input', workOut);
   sum.addEventListener('change', workOut);
   sum.addEventListener('submit', (event) => event.preventDefault());
+
+  // In place of the sum: what it still waits for. While nothing is typed, what the grey example in the fields comes to. It stays an example:
+  // the numbers in the form go on into the letter and the ride.
+  function sayWhatIsMissing() {
+    const { picked } = neighbors.known();
+    const asked = readSum();
+    const grey = (field) => Number(sum.elements[field].placeholder);
+    const example = picked && !['cases', 'orderDollars', 'todayDollars'].some(isTyped) && sumUp({ ...asked, cases: grey('cases'), orderDollars: grey('orderDollars') });
+    $('#sum-wait').textContent = example?.ok
+      ? `An example: ${cases(example.cases)} for ${dollars(example.orderDollars)} a week. With ${picked.name} that comes to ${cents(example.onTopCents)} a week on top of the goods, ${cents(example.perCaseCents)} a case. Type your own numbers to see yours.`
+      : `Type ${all(Object.keys(sumUp(asked).errors ?? {}).map((field) => SUM_FIELDS[field]))}. The sum shows here.`;
+  }
+
+  // Yes or no, once it is known what the same goods cost today.
+  function verdict({ perCaseCents, orderDollars, onTopCents, todayDollars, saveCents }) {
+    const pays = `It pays if the same goods cost you at least ${cents(perCaseCents)} a case more today, with your own driving counted.`;
+    if (!todayDollars) return [pays];
+    if (saveCents === undefined) return [`${pays} For a yes or no, also type what your order costs.`];
+    let answer = 'You would pay the same.';
+    if (saveCents > 0) answer = `Yes. You would save ${cents(saveCents)} a week.`;
+    if (saveCents < 0) answer = `No. You would lose ${cents(-saveCents)} a week.`;
+    return [el('b', {}, answer), ` With the goods it comes to ${cents(orderDollars * 100 + onTopCents)}, and today you pay ${cents(todayDollars * 100)}.`];
+  }
 
   function showSlip(cost) {
     $('#sum-wait').hidden = Boolean(cost);
@@ -168,25 +202,38 @@ export function showNeighbors(neighbors, { startRide, tab }) {
       line('For each case', cents(cost.perCaseCents)),
       ...(cost.orderDollars ? [line('Share of your order', `${cost.shareOfOrderPercent}%`)] : []),
     );
-    $('#sum-pays').textContent = `It pays if the same goods cost you at least ${cents(cost.perCaseCents)} a case more today, with your own driving counted.`;
+    $('#sum-pays').replaceChildren(...verdict(cost));
   }
 
   // Numbers that an agent worked out also appear in the form, unless someone is typing in it.
   function fillSum(cost) {
     if (sum.contains(document.activeElement)) return;
-    const { cases, orderDollars, miles, feeCents } = cost;
-    for (const [field, value] of Object.entries({ cases, orderDollars, miles, feeCents: (feeCents / 100).toFixed(2) })) {
-      if (value === undefined) continue; // An agent may leave out what the order costs. What was typed stays.
+    const { cases, orderDollars, miles, feeCents, todayDollars } = cost;
+    for (const [field, value] of Object.entries({ cases, orderDollars, miles, feeCents: (feeCents / 100).toFixed(2), todayDollars })) {
+      if (value === undefined) continue; // An agent may leave out what the order costs, now and today. What was typed stays.
       sum.elements[field].value = value;
       wrong(field);
     }
   }
 
-  // ---- The two ways on
+  // ---- What to do next
 
-  $('#start-ride').addEventListener('click', startRide);
+  $('#start-ride').addEventListener('click', () => {
+    // The form of the ride takes over the miles as they stand here, and it knows no units.
+    const miles = typed('miles');
+    if (!Number.isNaN(miles)) sum.elements.miles.value = miles;
+    startRide();
+  });
   const letterForm = $('#letter-form');
-  const writeLetter = (...asked) => $('#letter-paper').replaceChildren(...neighbors.letter(...asked).text.split('\n\n').map((part) => el('p', {}, part)));
+  let written = '';
+  function writeLetter(...asked) {
+    const { text } = neighbors.letter(...asked);
+    if (text === written) return;
+    written = text;
+    $('#letter-paper').replaceChildren(...text.split('\n\n').map((part) => el('p', { class: part === QUESTION ? 'paper__question' : null }, part)));
+    // "Copied" was about another letter.
+    $('#letter-pass [role=status]').textContent = '';
+  }
   letterForm.addEventListener('input', () => { writeLetter(Object.fromEntries(new FormData(letterForm))); remember(); });
   $('.button', letterForm).addEventListener('click', () => window.print());
   $('#letter-pass').append(handOn(() => neighbors.letter().text, { kind: 'button--plain', failed: () => 'Not copied. Mark the letter and copy it by hand.' }));
@@ -259,17 +306,17 @@ export function showNeighbors(neighbors, { startRide, tab }) {
     const isNewPick = picked !== shown.picked;
     if (town && (isNewPick || stores !== shown.stores)) drawPlaces(known);
     shown = { stores, picked, cost };
-    $('#sum-wait').textContent = `Type your cases${picked ? '' : ' and the road miles'}. The sum shows here.`;
     if (isNewPick) {
       if (picked) {
         if (!$(`#stores [value="${picked.number}"]`)) listStores(known);
         $(`#stores [value="${picked.number}"]`).checked = true;
       }
       $('#pay-with').textContent = picked ? `If ${picked.name} in ${picked.town} took in your order.` : '';
-      $('#start-ride').hidden = !picked;
+      $('#step-call').textContent = picked ? `Call ${picked.name} in ${picked.town}.` : 'Call a neighbor.';
+      $('#step-ride').hidden = !picked;
       sum.elements.miles.value = picked ? roadMilesGuess : '';
       workOut();
-    }
+    } else if (!cost) sayWhatIsMissing();
     if (!$('#letter').hidden) writeLetter();
     if (town) remember();
   }

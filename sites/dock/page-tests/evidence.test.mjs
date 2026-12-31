@@ -54,10 +54,12 @@ test('how it is kept safe: the numbers follow the file, and the sign shows a tex
 test('the page does not say more than the rules and the agents do', () => {
   assert.doesNotMatch(html, /first on (the|a drawn) list that everyone accepts/, 'the dock passes over a deal that would not last');
   assert.match(html, /The fee comes with a deal from a drawn list\. It is not a middle or a fair price\./);
-  assert.match(html, /<h3>Ask real shops<\/h3><p>A ride with real shops has no agent part yet\. The agents know only the four sample shops, and the free AI makes mistakes\.<\/p>/);
+  assert.match(html, /<h3>Ask real shops' own sites<\/h3><p>No real shop has a site here yet\. So in a real ride the AI agent compares only the house rules that the owners typed\. And the free AI makes mistakes\.<\/p>/);
+  assert.match(html, /Each gets its own link, seals its limits, and can write house rules that the AI agent compares\./);
   assert.match(html, /AI agents ask the sample shops\./);
-  // Where the planted texts really were: tests/obedient.json, "where".
+  // Where the planted texts really were: tests/obedient.json, "where". Names do reach the agent that can act.
   assert.match(html, /into its house rules, its name, its agent's answer or its agent files\. So we planted/);
+  assert.match(html, /The agents that read other shops' rules and answers can do nothing here\. The agent that can act never sees them\./);
 });
 
 test('one hundred windows, split like the weeks', () => {

@@ -2,11 +2,11 @@
 // one write: the deals are saved and the sealed limits are gone in the same step, or neither happens.
 import { DurableObject } from 'cloudflare:workers';
 import { checkLimits, findDeals, listOffers, RULES, termsFor } from '../../engine/deal.mjs';
-import { sampleLimits } from './facts.mjs';
+import { checkHouseRules, sampleLimits } from './facts.mjs';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const REASONS = ['cooler', 'order', 'road', 'closed', 'other'];
+const REASONS = ['cooler', 'order', 'road', 'closed', 'rules', 'other'];
 const HEX_KEY = /^[0-9a-f]{32}$/;
 
 const encoder = new TextEncoder();
@@ -48,7 +48,7 @@ async function slipOf(record, id) {
   const status = record.status === 'expired' ? 'expired' : statusOf(record, id);
   const deal = dealOf(record, id);
   const slip = {
-    status, terms: null, position: null, lasts: null, dealHash: null, approvals: [], waitingFor: [], without: null, reason: null,
+    status, terms: null, position: null, lasts: null, dealHash: null, approvals: [], waitingFor: [], houseRules: [], without: null, reason: null,
     closesAt: closingOf(record),
   };
   if (status === 'none') return { ...slip, without: record.without[id] };
@@ -60,10 +60,11 @@ async function slipOf(record, id) {
     slip.waitingFor = waitingFor(record, deal).map(({ name }) => name);
     if (slip.waitingFor.length) return slip;
   }
+  const inDeal = partiesOf(record).filter((shop) => dealOf(record, shop.id) === deal);
   return {
     ...slip, terms: deal.terms[id], position: deal.position, lasts: record.lasts, dealHash: await hashOf(deal.terms[id]),
-    approvals: partiesOf(record).filter((shop) => dealOf(record, shop.id) === deal)
-      .map((shop) => ({ id: shop.id, name: shop.name, approved: happened(record, 'approved', shop.id) })),
+    approvals: inDeal.map((shop) => ({ id: shop.id, name: shop.name, approved: happened(record, 'approved', shop.id) })),
+    houseRules: inDeal.filter((shop) => record.houseRules?.[shop.id]).map((shop) => ({ id: shop.id, name: shop.name, rules: record.houseRules[shop.id] })),
   };
 }
 
@@ -76,6 +77,7 @@ function cancelRide(record, reason, party) {
   Object.assign(record, { status: 'canceled', reason, closesAt: Date.now() + DAY_MS });
   delete record.sealed;
   delete record.lockHash;
+  delete record.houseRules;
 }
 
 // The place on the list goes too: with the draw, it gives the day, the window and the fee back.
@@ -187,7 +189,7 @@ export class Ride extends DurableObject {
     });
   }
 
-  seal({ key, newKey, lock, offersHash, limits }) {
+  seal({ key, newKey, lock, offersHash, limits, houseRules }) {
     return this.#alone(async () => {
       const record = await this.#load();
       if (!record) return noRide();
@@ -205,8 +207,12 @@ export class Ride extends DurableObject {
       if (opened || typeof newKey !== 'string' || !HEX_KEY.test(newKey)) return refuse(400, 'must be 32 new hex digits', 'newKey');
       const checked = checkLimits(party.role, limits);
       if (!checked.ok) return refuse(400, checked.reason, checked.field);
+      // Not sealed: the other shops in the deal read them. The sample shops have theirs on their own sites.
+      const written = checkHouseRules(record.as ? '' : houseRules);
+      if (!written.ok) return refuse(400, written.reason, written.field);
 
       note(record, 'sealed', party.id);
+      if (written.rules.length) record.houseRules = { ...record.houseRules, [party.id]: written.rules };
       record.keyHashes[party.id] = await sha256(newKey);
       if (!partiesOf(record).every(sealed)) {
         record.sealed[party.id] = await lockUp(record, party.id, checked.limits, lock);

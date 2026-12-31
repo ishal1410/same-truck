@@ -139,7 +139,7 @@ function manifest(shop, name) {
     deployment: {
       mode: 'static', self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false,
     },
-    actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['get_shop_facts', 'get_forecast'] },
+    actions: { version: 1, module: './site-actions.js', bridge: './bridge/action-bridge.html', agentTools: ['get_shop_facts', 'get_truck_days', 'get_forecast'] },
   };
 }
 

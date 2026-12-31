@@ -1,10 +1,11 @@
 // The sentences of part 3: status line, slip, events. node --test sites/dock/page-tests/ride-words.test.mjs
 import './from-source.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SAMPLE_FACTS } from '../facts.mjs';
 
-const { clashQuestion, closedHow, eventLines, invitation, slipOf, standing, whyInvited } = await import('../public/js/ride-words.js');
+const { clashQuestion, closedHow, eventLines, invitation, settleNote, slipOf, standing, toAsk, whyInvited } = await import('../public/js/ride-words.js');
 
 const party = (id, name, role, more) => ({ id, name, role, sealed: true, approved: false, ...more });
 const parties = [
@@ -26,6 +27,7 @@ test('the status line says what the style sheet says', () => {
   assert.deepEqual(standing(open).lamps.map(({ label, now }) => [label, !!now]), [['Open', false], ['Sealing', true], ['Deal', false], ['Agreed', false]]);
   assert.equal(standing(at('deal')).sentence, 'There is a deal. Everyone in it must say yes.');
   assert.equal(standing(at('deal', { deal: { waitingFor: ['Plum Hollow Grocery'] } })).sentence, 'There is a deal. The small shops answer first.');
+  assert.equal(standing(at('deal', { deal: { approvals: [{ id: 'plum', approved: true }, { id: 'bell', approved: false }] } })).sentence, 'You said yes. Now the others answer.');
   assert.equal(standing(at('agreed')).sentence, 'Everyone said yes. The ride is on.');
   assert.equal(standing(at('expired')).sentence, 'This ride closed before everyone answered.');
   for (const status of ['open', 'sealed', 'deal', 'agreed', 'canceled', 'expired']) assert.match(standing(at(status)).picture, /^(open|deal|agreed|none|off)$/);
@@ -52,6 +54,8 @@ test('a ride that was called off before the deal does not light the lamps it nev
   const late = standing(at('canceled', { events: [...settled, { what: 'canceled', party: 'plum' }], deal: { reason: 'other' } }));
   assert.deepEqual(late.lamps.map(({ on }) => !!on), [true, true, true, false]);
   assert.equal(late.sentence, 'You called it off.');
+  assert.equal(standing(at('canceled', { me: 'tansy', events: [...settled, { what: 'canceled', party: 'plum' }], deal: { reason: 'other' } })).sentence, 'A shop called it off. No reason was given.');
+  assert.equal(standing(at('canceled', { me: 'tansy', deal: { reason: 'rules' } })).sentence, 'A shop called it off. Our house rules clash.');
   assert.match(standing(at('canceled', { events: [{ what: 'canceled', party: null }], deal: { reason: 'update' } })).sentence, /^The dock canceled this ride/);
 });
 
@@ -67,8 +71,8 @@ const approvals = [
 
 test('the slip of a small shop', () => {
   const slip = slipOf(at('deal', { deal: { terms, approvals }, limits: typed }));
-  assert.equal(slip.when, 'Pick up Tuesday midday');
-  assert.equal(slip.where, 'at Bell & Daughters Market in Bell Crossing');
+  assert.equal(slip.when, 'Every Tuesday midday');
+  assert.equal(slip.where, 'you pick up at Bell & Daughters Market in Bell Crossing');
   assert.deepEqual(slip.lines.map(([label, value]) => [label, value]), [
     ['Your order', '14 cases, $420'], ['Weekly fee, $1.25 a case', '$17.50'], ['Drive, 36 miles round trip', '$27.54'],
     ['On top of your goods', '$45.04'], ['Also on this truck', 'Tansy Corner Store'],
@@ -77,7 +81,7 @@ test('the slip of a small shop', () => {
   assert.deepEqual(slip.lamps, [['You', 'Not yet', false], ['Tansy Corner Store', 'Yes', true], ['Bell & Daughters Market', 'Last', false]]);
   assert.deepEqual(slip.again, ['$45.04 a week', 'on top of goods']);
   assert.equal(slip.terms.length, 5);
-  assert.match(slip.terms[1][1], /The wholesaler bills Bell & Daughters Market\./);
+  assert.match(slip.terms[2][1], /The wholesaler bills Bell & Daughters Market\./);
 });
 
 test('numbers typed elsewhere, or not the ones in the deal, leave the note and the dollars out', () => {
@@ -101,7 +105,7 @@ const hostTerms = {
 
 test('the slip of the shop where the truck stops', () => {
   const slip = slipOf(at('deal', { me: 'bell', deal: { terms: hostTerms, approvals: approvals.map((shop) => ({ ...shop, approved: shop.id !== 'bell' })) }, limits: { minFeeCents: 100 } }));
-  assert.equal(slip.when, 'Tuesday midday');
+  assert.equal(slip.when, 'Every Tuesday midday');
   assert.deepEqual(slip.lines, [
     ['Plum Hollow Grocery', '14 cases, $420'], ['Tansy Corner Store', '24 cases, $840'], ['One order, 38 cases', '$1,260'], ['Your fee', '$1.25 a case'],
     ['Paid to you weekly', '$47.50', true],
@@ -109,16 +113,42 @@ test('the slip of the shop where the truck stops', () => {
   assert.equal(slip.note, 'You get $9.50 a week more than at your lowest fee of $1.00 a case.');
   assert.deepEqual(slip.again, ['$47.50 a week', 'paid to you for one shared order']);
   assert.deepEqual(slip.lamps.at(-1), ['You', 'Not yet', false]);
-  assert.match(slip.terms[1][1], /The wholesaler bills you\./);
+  assert.match(slip.terms[2][1], /The wholesaler bills you\./);
 });
 
 test('the question about house rules names the shops, the day and the time, and no number', () => {
   const plum = parties.find(({ id }) => id === 'plum');
-  assert.equal(clashQuestion(terms, plum), 'Plum Hollow Grocery would pick up its order at Bell & Daughters Market on Tuesday at midday. Read the house rules of both shops. What would clash?');
-  assert.equal(clashQuestion({ ...terms, window: 'afternoon' }, plum).match(/on Tuesday .*?\./)[0], 'on Tuesday in the afternoon.');
+  const start = 'In this ride, Plum Hollow Grocery would pick up its order at Bell & Daughters Market on Tuesday at midday';
+  const sites = "Compare my house rules on this page with those on the other shops' own sites. What would clash";
+  assert.equal(clashQuestion(terms, plum, true), `${start}, and Tansy Corner Store picks up there too. ${sites}, and who could help?`);
+  assert.equal(clashQuestion({ ...terms, others: [] }, plum, true), `${start}. ${sites}?`);
+  assert.equal(clashQuestion({ ...terms, others: [], window: 'afternoon' }, plum, true).match(/on Tuesday .*?\./)[0], 'on Tuesday in the afternoon.');
   const bell = parties.find(({ id }) => id === 'bell');
-  assert.equal(clashQuestion({ ...hostTerms, window: 'morning' }, bell), 'Plum Hollow Grocery and Tansy Corner Store would pick up their orders at Bell & Daughters Market on Tuesday in the morning. Read the house rules of all of them. What would clash?');
-  assert.equal(clashQuestion({ ...hostTerms, riders: hostTerms.riders.slice(0, 1) }, bell), clashQuestion(terms, plum));
+  assert.equal(clashQuestion({ ...hostTerms, window: 'morning' }, bell, true), `In this ride, Plum Hollow Grocery and Tansy Corner Store would pick up their orders at Bell & Daughters Market on Tuesday in the morning. ${sites}?`);
+  assert.equal(clashQuestion({ ...terms, others: [] }, plum, false), `${start}. Compare the house rules that the owners wrote on this page. What would clash?`, 'real shops');
+});
+
+test('a sample shop has the same house rules in the form as on its own site', async () => {
+  const { SAMPLE_SHOPS } = await import('../public/js/sample.js');
+  for (const { id, typed: { houseRules } } of SAMPLE_SHOPS) {
+    assert.deepEqual(houseRules.split('\n'), JSON.parse(readFileSync(new URL(`../../../kit/shops/${id}.json`, import.meta.url), 'utf8')).houseRules, id);
+    assert.ok(houseRules.length <= 500, `${id}: ${houseRules.length} letters`);
+  }
+});
+
+test('the message that settles it names the pick-up and the points, and is signed', () => {
+  assert.equal(settleNote(terms, parties[2], [{ about: 'Lifting', says: 'Nobody helps.' }, { about: 'Door', says: 'It is shut.' }]),
+    'About picking up at Bell & Daughters Market on Tuesday at midday: before I say yes, can we settle this?\n- Lifting: Nobody helps.\n- Door: It is shut.\nPlum Hollow Grocery');
+});
+
+test('real shops: who wrote no house rules, and what to ask then', () => {
+  const [bell, , plum, tansy] = parties;
+  const missing = (...wrote) => toAsk({ approvals: [bell, plum, tansy], houseRules: wrote });
+  const ask = 'Before you say yes, ask on the phone: who lifts the cases, when does the door close, what if someone is late, and whose boxes?';
+  assert.equal(missing(bell, plum, tansy), null);
+  assert.equal(missing(bell, plum), `Tansy Corner Store wrote none. ${ask}`);
+  assert.equal(missing(bell), `Plum Hollow Grocery and Tansy Corner Store wrote none. ${ask}`);
+  assert.equal(missing(), `Nobody wrote any. ${ask}`);
 });
 
 test('while small shops have not answered, the truck stop sees only their names', () => {
@@ -185,7 +215,7 @@ test('every slip says that a food license may be needed, before anyone says yes'
       ? { role: 'rider', host: { id: 'bell', name: 'Bell & Daughters Market', town: 'Bell Crossing' }, day: 'tue', window: 'midday', feeCents: 100, cases: 14, weeklyFeeCents: 1400, weeklyDriveCents: 2754, others: [] }
       : { role: 'host', host: { id: 'bell', name: 'Bell & Daughters Market', town: 'Bell Crossing' }, day: 'tue', window: 'midday', feeCents: 100, cases: 14, orderCents: 42000, weeklyFeeCents: 1400, riders: [{ id: 'plum', name: 'Plum Hollow Grocery', cases: 14, orderCents: 42000 }] };
     const slip = slipOf(at('deal', { me, deal: { terms, approvals: [parties[0], parties[2]] } }));
-    assert.deepEqual(slip.terms.at(-1), ['First', "Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license."]);
+    assert.deepEqual(slip.terms[0], ['First', "Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license."]);
   }
 });
 

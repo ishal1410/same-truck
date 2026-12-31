@@ -113,10 +113,10 @@ an `Origin` equal to the dock's. No key ever travels in a request address: links
 |---|---|---|
 | `POST /api/rides` | `{sample:true, as}` or `{hosts:[...], riders:[...], miles}` | `{ok, id, offers, offersHash, lock, keys:{partyId:inviteKey}}`; for a sample `keys` holds only the shop the visitor plays, and `views:{partyId:key}` the other three |
 | `GET /api/rides/:id` | | `{ok, id, offers, offersHash, seed, status, sample, closesAt, parties:[{id,name,role,sealed,approved}], facts:{hosts,riders,miles}, events}`; `seed` is null until the deals are worked out |
-| `POST /api/rides/:id/seal` | `{key, newKey, lock, offersHash, limits}` | `{ok, status}` or `{ok:false, field, reason}` |
-| `GET /api/rides/:id/deal` | header `X-Ride-Key` | `{ok, status, terms, position, lasts, dealHash, approvals, waitingFor, without, reason}` for that party only |
+| `POST /api/rides/:id/seal` | `{key, newKey, lock, offersHash, limits, houseRules?}` | `{ok, status}` or `{ok:false, field, reason}` |
+| `GET /api/rides/:id/deal` | header `X-Ride-Key` | `{ok, status, terms, position, lasts, dealHash, approvals, waitingFor, houseRules:[{id,name,rules:[line]}], without, reason}` for that party only |
 | `POST /api/rides/:id/approve` | `{key, dealHash}` | `{ok, status}`; refused when the terms are not the ones that party saw |
-| `POST /api/rides/:id/cancel` | `{key, reason}` one of `cooler`, `order`, `road`, `closed`, `other` | `{ok, status}` |
+| `POST /api/rides/:id/cancel` | `{key, reason}` one of `cooler`, `order`, `road`, `closed`, `rules`, `other` | `{ok, status}` |
 
 - Ride `status` (public): `open` (waiting for limits) -> `settled` (worked out), or `canceled` or `expired`.
 - Party `status` (in the replies to seal, deal, approve and cancel): `open` -> `deal` (say yes) -> `agreed`
@@ -136,6 +136,10 @@ an `Origin` equal to the dock's. No key ever travels in a request address: links
   to the ride and the shop, all filled up to one length); the last shop's limits are never stored at all. Reason: Cloudflare keeps a recovery
   history of stored data for 30 days. When the last party seals, the server unlocks the limits, works out the deals
   and deletes everything sealed in the same step, keeping only the terms. A new ride needs every shop to seal again.
+- **House rules** are words for the other shops, so they are not sealed: at most 500 letters in ten lines, sent along with the limits of a real ride.
+  They stand in readable form in the ride. Only the shops in the same deal get them, together with the terms, so the shop where the truck
+  stops reads them once the small shops have said yes. They go when the ride is canceled or closes. A sample ride keeps none: its shops have
+  theirs on their own sites.
 - **Who says yes first.** The small shops answer first. Until every small shop in a deal has said yes, the shop where
   the truck stops gets no cases, no order values and no `dealHash`, only `waitingFor` (names). Then it sees them and
   answers last. When a deal is canceled or expires, the numbers are deleted, and its place on the list with them: the draw would give the deal back.
@@ -182,8 +186,8 @@ hosts name the 200 reply in their FAQ of December 17, 2026. Wrong requests get a
 
 ## 6. Agents
 
-Dock network `same_truck`: front agent `dock_clerk` (all `website_*` actions of the dock) and `store_caller`
-(asks shops' own sites; has no action that changes anything).
+Dock network `same_truck`: front agent `dock_clerk` (all `website_*` actions of the dock but one) and `rules_reader` (reads the house rules that owners wrote
+on the page, asks the sample shops' own sites for theirs, and compares; it has no action that changes anything).
 Shop network `<shop>_counter`: front agent `shop_counter` (the only one that asks the dock and may pass on the ride ticket)
 and `neighbor_reader` (asks the other shops; never gets the ride ticket; no action that changes anything).
 Agents read words, ask other sites and explain. They never see sealed limits and never choose terms.

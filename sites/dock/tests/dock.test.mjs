@@ -155,7 +155,7 @@ async function agreedRide() {
 
 // The reply to `deal` always has the same fields. This is the one with nothing in it.
 const nothing = (status, over = {}) => ({
-  ok: true, status, terms: null, position: null, lasts: null, dealHash: null, approvals: [], waitingFor: [], without: null, reason: null, ...over,
+  ok: true, status, terms: null, position: null, lasts: null, dealHash: null, approvals: [], waitingFor: [], houseRules: [], without: null, reason: null, ...over,
 });
 function sameDeal(reply, expected) {
   const { closesAt, ...rest } = reply.body;
@@ -555,6 +555,56 @@ test('no party can read the limits of another, at any step', async () => {
   await cancel(made, 'mill', 'order');
   shownToHost = [];
   await search();
+});
+
+// ---- House rules: words for the other shops, so they are not sealed ----
+
+const typedRules = {
+  mill: 'Back door shuts at two on the first Tuesday.\r\nBring your own boxes.',
+  fern: '  I have a bad\u200b shoulder.  Somebody has to help me lift.\n\n\tCall the store if I am late. ',
+  oak: 'Oak never waits.', pine: 'Pine has a crane.',
+};
+const readRules = {
+  mill: { id: 'mill', name: 'Mill Street Market', rules: ['Back door shuts at two on the first Tuesday.', 'Bring your own boxes.'] },
+  fern: { id: 'fern', name: 'Fern Grocery', rules: ['I have a bad shoulder. Somebody has to help me lift.', 'Call the store if I am late.'] },
+};
+const rulesSeenBy = async (ride, party) => (await dealOf(ride, party)).body.houseRules;
+
+test('house rules go to the shops in the same deal together with the terms, and to nobody else', async () => {
+  const ride = await create(pair);
+  const inPublic = async () => assert.doesNotMatch(JSON.stringify(await look(ride)), /shuts|shoulder|never waits|crane/);
+  for (const party of ['fern', 'oak', 'pine']) assert.equal((await seal(ride, party, pairLimits[party], { houseRules: typedRules[party] })).http, 200);
+  for (const party of ['fern', 'oak', 'pine', 'mill']) assert.deepEqual(await rulesSeenBy(ride, party), [], `${party}, before there is a deal`);
+  await inPublic();
+  assert.equal((await seal(ride, 'mill', pairLimits.mill, { houseRules: typedRules.mill })).body.status, 'deal');
+  assert.deepEqual(await rulesSeenBy(ride, 'fern'), [readRules.mill, readRules.fern]);
+  assert.deepEqual((await rulesSeenBy(ride, 'oak')).map(({ id }) => id), ['pine', 'oak']);
+  assert.deepEqual(await rulesSeenBy(ride, 'mill'), [], 'the small shops answer first');
+  await sayYes(ride, 'fern');
+  assert.deepEqual(await rulesSeenBy(ride, 'mill'), [readRules.mill, readRules.fern]);
+  await inPublic();
+  await cancel(ride, 'mill', 'road');
+  for (const party of ['mill', 'fern']) assert.deepEqual(await rulesSeenBy(ride, party), []);
+});
+
+test('house rules may be left out; what is no text, or too long, is refused before anything is sealed', async () => {
+  const ride = await create();
+  for (const houseRules of [7, null, ['Knock hard.'], 'x'.repeat(501), 'x\n'.repeat(11)]) {
+    const reply = await seal(ride, 'fern', limits.fern, { houseRules });
+    refused(reply, 400);
+    assert.equal(reply.body.field, 'houseRules', JSON.stringify(houseRules).slice(0, 40));
+  }
+  assert.equal((await look(ride)).parties.some(({ sealed }) => sealed), false);
+  assert.equal((await seal(ride, 'fern', limits.fern, { houseRules: 'x'.repeat(500) })).http, 200);
+  assert.equal((await seal(ride, 'oak', limits.oak, { houseRules: ' \n ' })).http, 200);
+  assert.equal((await seal(ride, 'mill')).body.status, 'deal');
+  assert.deepEqual((await rulesSeenBy(ride, 'fern')).map(({ id }) => id), ['fern'], 'only a shop that wrote some is named');
+});
+
+test('a sample ride keeps no house rules: its shops have them on their own sites', async () => {
+  const ride = await create({ sample: true });
+  assert.equal((await seal(ride, 'plum', filledIn.plum, { houseRules: typedRules.fern })).body.status, 'deal');
+  assert.deepEqual(await rulesSeenBy(ride, 'plum'), []);
 });
 
 test('a yes needs the terms that party saw, and saying it twice changes nothing', async () => {

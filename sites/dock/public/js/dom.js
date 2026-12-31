@@ -18,10 +18,10 @@ export const notice = (kind, what, then, ...buttons) => el('div', { class: `noti
   el('p', {}, el('b', {}, what), then), ...buttons);
 
 /** Copy, Share where the browser has it, and how it went. what() -> the words. failed() is told when nothing could be copied, and says what to do. */
-export function handOn(what, { kind = '', failed, shared = () => ({ text: what() }) }) {
+export function handOn(what, { kind = '', label = 'Copy', failed, shared = () => ({ text: what() }) }) {
   const done = el('span', { role: 'status' });
   const button = (words, look, onclick) => el('button', { type: 'button', class: `button ${look}`, onclick }, words);
-  const copy = button('Copy', kind, async () => {
+  const copy = button(label, kind, async () => {
     try {
       await navigator.clipboard.writeText(what());
       done.textContent = 'Copied';
@@ -29,7 +29,8 @@ export function handOn(what, { kind = '', failed, shared = () => ({ text: what()
       done.textContent = failed();
     }
   });
-  const share = navigator.share ? button('Share', 'button--plain', () => navigator.share({ title: 'Same Truck', ...shared() }).catch(() => {})) : null;
+  // shared: null for what nobody else should get
+  const share = shared && navigator.share ? button('Share', 'button--plain', () => navigator.share({ title: 'Same Truck', ...shared() }).catch(() => {})) : null;
   return el('div', { class: 'keep__acts' }, copy, share, done);
 }
 

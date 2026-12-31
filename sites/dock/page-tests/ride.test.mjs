@@ -127,6 +127,49 @@ test('what an agent can read holds no limit, no case count, no order value and n
   assert.match(JSON.stringify(mill.slip()), /37 cases, \$1,234\.57/, 'the page itself shows the shop with the truck its order');
 });
 
+// ---- House rules of real shops
+
+const wrote = { fern: small({ houseRules: 'Somebody has to help me lift.' }), mill: truck({ houseRules: 'Back door shuts at two.\nKnock hard.' }) };
+
+test('house rules go along with the limits; the agent that can act hears who wrote some, and only the comparing one reads them', async () => {
+  const { fern, mill } = await two(wrote);
+  await fern.refresh();
+  const words = [{ name: 'Mill Street Market', rules: ['Back door shuts at two.', 'Knock hard.'] }, { name: 'Fern Grocery', rules: ['Somebody has to help me lift.'] }];
+  assert.deepEqual(fern.now().deal.houseRules.map(({ id }) => id), ['truck1', 'small1']);
+  assert.doesNotMatch(JSON.stringify(fern.rideState()), /shuts|Knock|lift/);
+  assert.deepEqual(fern.rideState().deal.houseRulesFrom, ['Mill Street Market', 'Fern Grocery']);
+  assert.deepEqual(fern.houseRules(), { ok: true, shops: words });
+  assert.equal(mill.houseRules().ok, false, 'the small shop answers first');
+  await sayYes(fern);
+  await mill.refresh();
+  assert.deepEqual(mill.houseRules().shops, words);
+});
+
+test('when there are no house rules to read, the reason is said', async () => {
+  const visitor = browser();
+  assert.deepEqual(visitor.houseRules(), { ok: false, field: 'ride', reason: 'No ride is open on this page.' });
+  await visitor.startRide({ kind: 'sample', as: 'plum' });
+  assert.match(visitor.houseRules().reason, /There is no deal yet\./);
+  visitor.type({ ...visitor.now().typed, houseRules: ' I cannot lift. \n\nCall me.' });
+  await visitor.sealTyped();
+  assert.deepEqual(visitor.houseRules(), { ok: true, shops: [{ name: 'Plum Hollow Grocery', rules: ['I cannot lift.', 'Call me.'] }] }, 'a sample shop has only the words in the form');
+  visitor.type({ ...visitor.now().typed, houseRules: '' });
+  const { fern } = await two({ fern: small(), mill: truck() });
+  assert.match(fern.houseRules().reason, /There is no deal yet\./);
+  await fern.refresh();
+  assert.match(fern.houseRules().reason, /No shop in this deal wrote house rules\./);
+  assert.deepEqual(fern.rideState().deal.houseRulesFrom, []);
+});
+
+test('house rules that the dock refuses leave the form as it was', async () => {
+  const { fern } = await two();
+  const typed = small({ houseRules: 'x'.repeat(501) });
+  assert.deepEqual(await seal(fern, typed), { ok: false, field: 'houseRules', reason: 'Must be at most 500 letters in ten lines.' });
+  assert.equal(fern.now().status, 'open');
+  assert.deepEqual(fern.now().typed, typed);
+  assert.equal(fern.checkTyped().houseRules, typed.houseRules, 'for the dialog that asks before sealing');
+});
+
 test('the server\'s hash of the terms, which gives the case count away, stays out of what agents read', async () => {
   const visitor = browser();
   await visitor.startRide({ kind: 'sample', as: 'plum' });

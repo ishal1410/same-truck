@@ -149,7 +149,7 @@ for (const shop of SHOPS) {
       const model = new ScriptedModel([{ tool: 'website_get_shop_facts' }, { text: 'Here is what I found.' }]);
       const result = await runAgent(site.context(model), 'shop_counter', 'What are your house rules?', null, []);
       assert.match(result.text, /found/);
-      assert.deepEqual(model.toolNames(0).sort(), ['neighbor_reader', 'render_cruse', 'same_truck', 'website_get_forecast', 'website_get_shop_facts']);
+      assert.deepEqual(model.toolNames(0).sort(), ['neighbor_reader', 'render_cruse', 'same_truck', 'website_get_forecast', 'website_get_shop_facts', 'website_get_truck_days']);
       const [receipt] = model.toolResults(1);
       const settings = JSON.parse(await readFile(new URL(`../shops/${shop}.json`, import.meta.url), 'utf8'));
       assert.equal(receipt.status, 'succeeded');
@@ -159,6 +159,22 @@ for (const shop of SHOPS) {
       const sent = model.calls[0].messages[0].content.length + JSON.stringify(model.calls[0].tools).length;
       t.diagnostic(`each model call of ${shop} sends ${sent} characters of rules and tools`);
       assert.ok(sent <= CALL_BUDGET);
+    });
+
+    test('the next truck days come with their place in the month, by the calendar of the place; the facts are the same on every day', async (t) => {
+      // In Kansas it is still December 31, 10:30 in the evening.
+      t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-01T04:30:00Z') });
+      const { result: { today, nextTruckDays } } = await site.call('website_get_truck_days');
+      assert.equal(today, 'Thursday, December 31, 2026');
+      const at = (where) => (['bell', 'cottonwood'].includes(shop) ? '' : `, at ${where}`);
+      const tuesdays = ['January 5, 2027', 'January 12, 2027', 'January 19, 2027', 'January 26, 2027'].map((date, i) => `Tuesday, ${date}${at('Bell & Daughters Market')}: the ${['first', 'second', 'third', 'fourth'][i]} Tuesday of the month`);
+      const thursdays = ['December 31, 2026', 'January 7, 2027', 'January 14, 2027', 'January 21, 2027'].map((date, i) => `Thursday, ${date}${at('Cottonwood Foods')}: the ${['fifth', 'first', 'second', 'third'][i]} Thursday of the month`);
+      const both = thursdays.flatMap((day, i) => [day, tuesdays[i]]);
+      assert.deepEqual(nextTruckDays, { bell: tuesdays, cottonwood: thursdays }[shop] ?? both);
+      // With a date in it, the comparing agent came to another verdict on another day (December 31, 2026).
+      assert.doesNotMatch(JSON.stringify((await site.call('website_get_shop_facts')).result), /20\d\d|today|January|December/);
+      assert.ok(site.front.instructions.includes('When the visitor names a day or a date, read website_get_truck_days too'));
+      assert.ok(!site.network.getAgentSpec('neighbor_reader').tools.includes('website_get_truck_days'));
     });
 
     test('the forecast shows the pick-up days only, and when it was updated', async () => {

@@ -25,7 +25,7 @@ export class AssistantMount {
    * What each action did, for the line under every answer.
    */
   static DOES = {
-    find_neighbors: "the stores", work_out_cost: "the cost", get_ride: "this ride", get_letter: "the letter",
+    find_neighbors: "the stores", work_out_cost: "the cost", get_ride: "this ride", get_letter: "the letter", read_house_rules: "the house rules in this ride",
     start_ride: "started a ride", seal_limits: "sealed your limits", approve_deal: "said yes for you", cancel_ride: "called it off",
   };
 
@@ -81,7 +81,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       chatAccess();
-      careForChat(booted.engine, { dock: `${siteBase}same_truck`, does: AssistantMount.DOES, reader: "store_caller", onPoints: hear });
+      careForChat(booted.engine, { dock: `${siteBase}same_truck`, does: AssistantMount.DOES, reader: "rules_reader", onPoints: hear });
       // js/ask.js puts a pressed question into the message box, which is there now.
       document.querySelector("#questions")?.removeAttribute("hidden");
       const needsKey = AssistantMount.needsKey(booted.engine);
@@ -299,12 +299,16 @@ export class AssistantMount {
         ...keeps, ...open,
       };
     },
-    seal_limits(args, { you, sample }, { numbers, warning }) {
+    seal_limits(args, { you, sample }, { numbers, warning, houseRules }) {
       const before = [
         ...(warning ? [`No deal on the list can ever fit these limits. ${warning}`] : []),
         ...(sample ? [] : ["Seal only if you know the other shops. Whoever sent the links can answer for them."]),
       ];
-      return { "Your shop": you, ...Object.fromEntries(numbers), ...(before.length ? { "Before you seal": before.join(" ") } : {}) };
+      const open = sample ? "" : houseRules.trim();
+      return {
+        "Your shop": you, ...Object.fromEntries(numbers), ...(open ? { "Not sealed: your house rules, for the shops in your deal": open } : {}),
+        ...(before.length ? { "Before you seal": before.join(" ") } : {}),
+      };
     },
     approve_deal(args, { deal }) {
       const { when, where, lines, terms, note } = App.page.slip();

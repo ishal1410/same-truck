@@ -36,6 +36,7 @@ h1 { font-size: var(--size-name); color: var(--red); }
 
 .stores { margin: 0; padding: 0; border: 0; min-width: 0; }
 .stores legend { padding: 0; margin-bottom: 12px; font-weight: 700; }
+.stores > p { margin: -6px 0 12px; }
 .stores > div { display: grid; gap: 8px; }
 .store { position: relative; display: block; }
 .store input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -63,7 +64,14 @@ h1 { font-size: var(--size-name); color: var(--red); }
 #sum { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--s3) var(--s4); }
 .sum__rate { grid-column: 1 / -1; }
 .pay .slip { width: 100%; }
-.ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s4); }
+
+/* ---------- What to do next: three steps, in this order */
+.next { margin-top: var(--s5); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--s3) var(--s4); margin: var(--s2) 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-content: start; justify-items: start; counter-increment: step; }
+.steps li::before { content: counter(step); grid-row: span 2; min-width: .6em; font: 400 2.25rem/1 var(--display); color: var(--red-deep); }
+/* Side by side, the buttons stand on one line. */
+@media (min-width: 860px) { .steps li { grid-row: span 2; grid-template-rows: subgrid; } }
 
 /* ---------- The letter */
 .letter { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--s4) var(--s5); align-items: start; }
@@ -74,7 +82,9 @@ h1 { font-size: var(--size-name); color: var(--red); }
 .paper p { white-space: pre-line; max-width: 70ch; }
 /* Room for a signature */
 .paper p:nth-last-child(2) { margin-top: 36px; }
-.paper p:nth-child(3) { font: 400 1.375rem/1.2 var(--display); }
+.paper .paper__question { font: 400 1.375rem/1.2 var(--display); }
+/* The ground has the usual color of the tag. */
+#letter-sample { background: radial-gradient(circle 3px at 14px 50%, var(--rose) 90%, transparent), #fff; }
 
 /* ---------- The ride. Its street is a band of its own, so the section itself has no padding. */
 #ride { overflow-wrap: anywhere; }
@@ -129,14 +139,23 @@ h1 { font-size: var(--size-name); color: var(--red); }
 .slip__sides .notice:first-child { margin-top: 4px; }
 .ride__work .lamps { max-width: 26rem; margin-block: 16px; }
 .slip__sides .slip__terms { margin-top: 6px; }
-.slip__ask { display: grid; gap: 10px; justify-items: start; margin-top: 18px; }
+.slip__ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-top: 18px; }
+.slip__ask > p:first-child { flex: 1 1 15rem; }
+.slip__ask > [role=status]:not(:empty) { flex: 1 1 100%; }
 .slip__ask p { font-size: var(--size-small); line-height: 1.4; text-wrap: balance; }
-.slip__ask p:empty { margin-top: -10px; }
+.slip__ask p:empty { display: none; }
+.slip__rules { display: grid; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 2.5px dotted var(--edge); }
+.slip__rules h4 { margin: 0; font: 400 1.25rem/1.2 var(--display); }
+.slip__rules dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px var(--s4); margin: 0; }
+.slip__rules dt { font-weight: 700; }
+.slip__rules dd { margin: 4px 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+.slip__rules .slip__ask { margin-top: 0; }
 /* Lilac, like the agent's words in the chat. */
 .slip__found { margin-top: 18px; padding: 16px 18px; background: var(--lilac); font-size: var(--size-small); line-height: 1.45; }
 .slip__found h4 { margin: 0; font: 400 1.25rem/1.2 var(--display); }
 .slip__found ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .slip__found p { margin-top: 8px; }
+.slip__found .keep__acts { margin-top: 12px; }
 .slip__source { color: var(--muted); }
 .slip__sides .slip__again:first-child { margin-top: 0; padding-top: 0; border: 0; }
 .ride__envelope .envelope span { display: block; max-width: 20rem; margin-inline: auto; }
@@ -145,6 +164,9 @@ h1 { font-size: var(--size-name); color: var(--red); }
 .ride__look .button { min-height: 44px; padding: 6px 16px; font-size: var(--size-small); }
 
 .limits__known { display: grid; gap: 6px; }
+.limits__rules { max-width: 42rem; }
+.limits__rules textarea { flex: 1; min-width: 0; min-height: 7.5rem; padding: 12px 14px; border: 0; background: transparent; color: inherit; font: inherit; line-height: 1.45; resize: vertical; }
+.limits__rules textarea:focus-visible { outline: none; }
 .limits__all:empty { margin-top: calc(var(--s3) * -1); }
 .limits__acts .notice { max-width: 32rem; }
 .slip__answer { display: flex; flex-wrap: wrap; align-items: start; gap: 10px; margin-top: 18px; }
@@ -172,6 +194,7 @@ h1 { font-size: var(--size-name); color: var(--red); }
 #ride-more .two p { margin-block: 0 var(--s2); }
 .known { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .known li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.known .button { flex: none; }
 .known b, .known small { display: block; }
 
 /* A ride with real shops: a panel for each shop, with an awning where the truck stops */
@@ -287,7 +310,7 @@ h1 { font-size: var(--size-name); color: var(--red); }
   #leave { justify-self: start; }
   .events li { display: block; }
   .events small { display: block; }
-  .ways .button { width: 100%; }
+  .steps .button { width: 100%; }
   .add form { grid-template-columns: minmax(0, 1fr); }
   .windows { gap: 6px; }
   .leak :is(th, td) { padding-right: 10px; }
@@ -302,6 +325,6 @@ h1 { font-size: var(--size-name); color: var(--red); }
   .prints { box-shadow: none; filter: none; }
   .prints .slip__paper { -webkit-mask: none; mask: none; }
   .prints .slip__head { margin-inline: 0; padding-inline: 0; background: none; color: var(--ink); }
-  .prints :is(.slip__answer, .slip__found, .look-only) { display: none; }
+  .prints :is(.slip__answer, .slip__found, .slip__ask, .look-only) { display: none; }
   #letter-paper { padding: 0; font-size: 11pt; line-height: 1.4; }
 }

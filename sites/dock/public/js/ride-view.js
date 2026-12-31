@@ -3,7 +3,7 @@ import { askAssistant } from './ask.js';
 import { $, busy, el, handOn, notice, printOnly } from './dom.js';
 import { FIELDS } from './limits.js';
 import { createPlan } from './ride-plan.js';
-import { CANCEL_REASONS, clashQuestion, closedHow, eventLines, invitation, slipOf, standing, whyInvited } from './ride-words.js';
+import { CANCEL_REASONS, clashQuestion, closedHow, eventLines, invitation, settleNote, slipOf, standing, toAsk, whyInvited } from './ride-words.js';
 import { NOT_IN_NAMES } from './ride.js';
 import { SAMPLE_SHOPS } from './sample.js';
 import { all, count, dayAndTime, DAYS, miles as inMiles, WINDOWS } from './words.js';
@@ -90,7 +90,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       render(ride.now());
     };
     const sign = ({ id, name }) => el('label', {}, el('input', { type: 'radio', name: 'side', value: id, onchange: () => look(id) }), el('span', {}, id === me.id ? `${name}, you` : name));
-    const signs = el('fieldset', { class: 'picks' }, el('legend', {}, 'See this ride as'), el('div', {}, ...[me, ...parties.filter(({ id }) => id !== me.id)].map(sign)));
+    const signs = el('fieldset', { class: 'picks' }, el('legend', {}, 'See this ride as'), el('p', { class: 'field__hint' }, 'What each shop gets to see of it, and what it does not.'), el('div', {}, ...[me, ...parties.filter(({ id }) => id !== me.id)].map(sign)));
     $('#sides').replaceChildren(...(views ? [signs, answer] : []));
   }
 
@@ -182,6 +182,13 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
     el('div', {}, ...choices.map(([value, words]) => el('label', {}, el('input', { type: 'checkbox', name, value, checked: picked.includes(value), 'aria-describedby': `limit-${name}-e` }), el('span', {}, words)))),
     el('p', { class: 'field__error', id: `limit-${name}-e`, hidden: true }));
 
+  // Words for the other shops, so they stand apart from the limits and are not sealed. The dock's own window has no agent that would read a sample shop's.
+  const rulesField = ({ name }, sample, typed) => el('div', { class: 'field limits__all limits__rules' },
+    el('label', { for: 'house-rules' }, sample ? 'House rules' : 'House rules, if you like'),
+    el('p', { class: 'field__hint', id: 'house-rules-h' }, sample ? `Not sealed. These are the ones on ${name}'s own site. Change them, and the AI agent compares yours.`
+      : 'Not sealed: the shops in your deal read them. Who lifts the cases? When does a door close? What if someone is late? Whose boxes?'),
+    el('div', { class: 'field__box' }, el('textarea', { id: 'house-rules', name: 'houseRules', rows: 4, maxlength: 500, 'aria-describedby': 'house-rules-h' }, typed ?? '')));
+
   function drawForm({ me, typed, invited, ride: { facts: publicFacts, parties, sample } }) {
     const { hosts } = publicFacts;
     const days = me.role === 'host' ? hosts.find(({ id }) => id === me.id).truckDays : Object.keys(DAYS);
@@ -193,14 +200,15 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
     acts.append(seal);
     const form = el('form', { class: 'limits', noValidate: true },
       ...FIELDS[me.role].map((field) => (choices[field.name] ? signs(field, choices[field.name], typed[field.name] ?? []) : typedField(field, typed[field.name]))),
-      facts, warning,
+      facts, warning, ...(sample && !canAsk ? [] : [rulesField(me, sample, typed.houseRules)]),
       el('p', { class: 'limits__all' }, parties.every(({ id, sealed }) => sealed || id === me.id)
         ? `You seal last, so the dock's program reads your limits once and works out the deals. It keeps ${me.role === 'rider' ? "only your cases and order value, on the deal's slip" : 'none of them'}.`
         : "The dock's program reads your limits when you seal them and when the deal is worked out. In between they are locked, and only the shops' links hold the key. Then they are deleted, but a locked copy can stay in Cloudflare's backup for 30 days. " + (me.role === 'rider' ? "Your cases and order value stay on the deal's slip. If you seal last, nothing else is stored." : 'If you seal last, nothing is stored.')),
       acts);
     const readForm = () => {
       const data = new FormData(form);
-      return Object.fromEntries(FIELDS[me.role].map(({ name }) => [name, choices[name] ? data.getAll(name) : data.get(name)]));
+      const rules = $('#house-rules', form);
+      return { ...Object.fromEntries(FIELDS[me.role].map(({ name }) => [name, choices[name] ? data.getAll(name) : data.get(name)])), ...(rules && { houseRules: rules.value }) };
     };
     const wrong = (name, reason) => {
       const error = $(`#limit-${name}-e`, form);
@@ -285,45 +293,73 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
 
   // What the letter to the wholesaler needs to know of a small shop's deal.
   const forLetter = ({ deal: { terms }, me, limits, ride: { id, sample, facts: { riders } } }) => ({
-    ride: id, sample, shop: me.name, town: riders.find(({ id }) => id === me.id).town, cases: terms.cases, orderCents: limits?.cases === terms.cases ? limits.orderCents : null, host: terms.host,
+    ride: id, sample, shop: me.name, town: riders.find(({ id }) => id === me.id).town, cases: terms.cases, orderCents: limits?.cases === terms.cases ? limits.orderCents : null, host: terms.host, others: terms.others,
   });
 
-  const othersIn = ({ riders: small = [], host }) => (small.length > 1 ? 'both small shops' : (small[0] ?? host).name);
+  // Everyone else in the deal
+  const namesIn = ({ riders, others = [], host }) => (riders ? riders.map(({ name }) => name) : [host.name, ...others]);
+  const othersIn = (terms) => { const names = namesIn(terms); return names.length === 1 ? names[0] : `the other ${names.length === 2 ? 'two' : 'three'} shops`; };
+  // The yes of the open slip. It is the plain button while something else should come first.
+  let yesButton = null;
+  const copied = new Set();
 
   // Has the assistant ask the other shops of the deal what no form asks. Until it was pressed once, it is the lit button in place of "Say yes".
-  function askShops({ deal: { terms }, me, record }, yes) {
+  function askShops({ deal: { terms }, me, record, ride: { sample } }, yes) {
     const key = `${record.id}.${record.as}`;
     const nobody = el('p', { role: 'status' });
     const light = () => {
       ask.classList.toggle('button--plain', asked.has(key));
       yes.classList.toggle('button--plain', !asked.has(key));
     };
-    const ask = button(`Have the AI agent ask ${othersIn(terms)}`, () => {
-      const unsent = askAssistant(clashQuestion(terms, me), (points) => { keep(key, points); render(ride.now()); });
+    const ask = button(sample ? `Have the AI agent ask ${othersIn(terms)}` : 'Have the AI agent compare them', () => {
+      const unsent = askAssistant(clashQuestion(terms, me, sample), (points) => { keep(key, points); render(ride.now()); });
       nobody.textContent = unsent?.reason ?? '';
       if (unsent?.isBusy) return;
       asked.add(key);
       light();
     }, '');
     light();
-    return el('div', { class: 'slip__ask' }, el('p', {}, 'No form asked about house rules.'), ask, nobody);
+    return el('div', { class: 'slip__ask' }, el('p', {}, sample
+      ? 'No form asked about house rules.'
+      : 'The AI agent can compare them. It can change nothing.'), ask, nobody);
+  }
+
+  // Real shops: what they wrote for each other, in their own words. Two of them are needed to compare.
+  function rulesPart({ deal, me }, ask, isOpen) {
+    const { houseRules } = deal;
+    const missing = isOpen ? toAsk(deal) : null;
+    return el('div', { class: 'slip__rules' }, el('h4', {}, 'House rules'),
+      houseRules.length ? el('dl', {}, ...houseRules.map(({ id, name, rules }) => el('div', {}, el('dt', {}, id === me.id ? `${name}, you` : name), ...rules.map((rule) => el('dd', {}, rule))))) : null,
+      missing ? el('p', {}, missing) : null, ask);
   }
 
   // An AI wrote these words, maybe after reading a planted order. So they stay text, apart from the deal's own terms, and say who wrote them.
-  function foundNote({ settle, fits }, others) {
+  function foundNote({ settle, fits, wayOut, drive }, { deal: { terms }, me }, key) {
+    const others = othersIn(terms);
     const points = settle.length ? settle : fits;
+    // "Settle first" needs a way to do it: words to send, which the owner can read before.
+    const message = settle.length ? handOn(() => settleNote(terms, me, settle), {
+      label: `Copy this for ${others}`, kind: copied.has(key) ? 'button--plain' : '', failed: () => 'Not copied. Tell them on the phone.',
+    }) : null;
+    $('button', message ?? document.createElement('i'))?.addEventListener('click', ({ target }) => { copied.add(key); target.classList.add('button--plain'); yesButton?.classList.remove('button--plain'); });
     return el('div', { class: 'slip__found' }, el('h4', { tabindex: -1 }, settle.length ? `Settle first with ${others}` : `The AI agent found nothing to settle with ${others}`),
       el('ul', {}, ...points.map(({ about, says }) => el('li', {}, el('b', {}, `${about}.`), ` ${says}`))),
+      wayOut ? el('p', {}, el('b', {}, 'A way out.'), ` ${wayOut}`) : null,
       settle.length && fits.length ? el('p', {}, `It fits: ${all(fits.map(({ about }) => about.toLowerCase()))}.`) : null,
-      el('p', { class: 'slip__source' }, "The AI agent found this in the shops' house rules. It can be wrong: read their own words in the chat."));
+      drive ? el('p', {}, el('b', {}, 'Before you drive:'), ` ${drive}`) : null,
+      message,
+      el('p', { class: 'slip__source' }, "The AI agent found this in the shops' house rules. It can be wrong: read their own words."));
   }
 
   // A part of its own: when it arrives, whatever the visitor is doing on the slip stays.
-  function drawFound({ side, deal, status }) {
+  function drawFound(now) {
+    const { side, deal, status } = now;
     const place = $('#found');
     const points = side || !['deal', 'agreed'].includes(status) ? null : found.get(shown.name);
-    place?.replaceChildren(...(points && deal.terms ? [foundNote(points, othersIn(deal.terms))] : []));
-    if (points) $('.slip__ask')?.remove();
+    place?.replaceChildren(...(points && deal.terms ? [foundNote(points, now, shown.name)] : []));
+    if (!points) return;
+    $('.slip__ask')?.remove();
+    if (yesButton) yesButton.classList.toggle('button--plain', points.settle.length > 0 && !copied.has(shown.name));
   }
 
   function drawSlip(now) {
@@ -338,6 +374,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       else if (said.field !== 'busy' && acts.isConnected) acts.replaceChildren(refusal(said, 'Say yes again: saying it twice counts once.', yes), off);
       else complain(said);
     } }, 'Say yes');
+    yesButton = yes;
     const off = callOff('deal', agreed, side);
     acts.replaceChildren(...(slip.mine || agreed ? [] : [yes]), off);
     // Folded where the slip is narrow. Until everyone has said yes, the terms are never folded.
@@ -347,7 +384,8 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       if (me.role === 'rider' && !side) acts.prepend(button('Write to the wholesaler', () => openLetter(forLetter(now)), ''));
       off.before(button('Print this slip', () => { details.open = true; printOnly($('#work .slip')); }));
     }
-    const ask = canAsk && sample && slip.terms && !slip.mine && !agreed && !found.has(`${record.id}.${record.as}`) ? askShops(now, yes) : null;
+    const isOpen = Boolean(slip.terms) && !slip.mine && !agreed;
+    const ask = canAsk && isOpen && (sample || deal.houseRules.length > 1) && !found.has(`${record.id}.${record.as}`) ? askShops(now, yes) : null;
     const stillTo = slip.lamps.filter(([, , isYes]) => !isYes).map(([name]) => name);
     $('#work').replaceChildren(el('article', { class: 'slip' }, el('div', { class: 'slip__paper' },
       el('header', { class: 'slip__head' }, heading('Your deal'), sample ? sampleTag() : null),
@@ -364,9 +402,9 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
         el('div', {},
           deal.lasts === false && !agreed ? el('div', { class: 'notice' }, el('p', {}, el('b', {}, 'This deal may not last.'), 'Some shops could all do better with another deal on the list.')) : null,
           agreed ? el('p', { class: 'slip__again' }, el('b', {}, 'Next:'), " get the wholesaler's written permission.") : null,
-          agreed ? details : terms,
-          ask),
+          agreed ? details : terms),
       ),
+      sample || !slip.terms || (agreed && !deal.houseRules.length) ? ask : rulesPart(now, ask, isOpen),
       el('div', { id: 'found' }),
       slip.again && !agreed ? el('p', { class: 'slip__again' }, el('b', {}, slip.again[0]), ` ${slip.again[1]}`) : null,
       slip.mine && !agreed ? el('p', { class: 'slip__wait' }, `You said yes. Still to answer: ${all(stillTo)}.`) : null,
@@ -394,12 +432,15 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
     return place;
   }
 
-  function drawWaiting({ ride: { parties }, me, side, links, firstTryCounted }) {
+  function drawWaiting(now) {
+    const { ride: { parties }, me, side, links, firstTryCounted } = now;
     const left = parties.filter(({ sealed }) => !sealed).map(({ name }) => name);
     fill($('#work'), heading('Sealed. Now the others.'),
       firstTryCounted ? el('div', { class: 'notice' }, el('p', {}, el('b', {}, SEALED_BEFORE[0]), SEALED_BEFORE[1])) : null,
       el('p', {}, `Still to seal: ${all(left)}.${links && me ? ' Pass on their links below.' : ''}`),
       el('p', {}, `The deal shows here once everyone has sealed.${side ? '' : ' Nobody gets a text or an email, so look in again. You can close this page and come back with your private link.'}`),
+      // Here, so that they come before the private link, which nobody else should get.
+      links && !side ? el('div', { class: 'pass' }, ...passOn(now)) : null,
       callOff('ride', false, side), side ? lookOnly() : null);
   }
 
@@ -422,6 +463,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       canceled: 'The dock itself orders nothing. If an order has already gone in, each shop pays for what it ordered.',
       agreed: 'Your weekly order can go on without the dock. To change the deal, start a new ride.',
       unsure: 'The dock has deleted that deal. If your shop was in it, your weekly order can go on without the dock. If not, nobody has to do anything.',
+      none: 'Your shop ordered nothing and has nothing to do.',
     }[status === 'expired' ? closedHow(now) : status] ?? 'Nothing was ordered, and nobody has to do anything.'));
     if (now.ride.sample && (OVER.includes(status) || status === 'agreed')) $('#work').append(another());
   }
@@ -432,19 +474,19 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
   function linkTag(id, title, hint, link, words) {
     const input = el('input', { id, readonly: '', 'aria-label': title, 'aria-describedby': `${id}-h`, value: link, onfocus: () => input.select() });
     const acts = handOn(() => (words ? `${words}\n${link}` : link), {
-      shared: () => ({ text: words ?? title, url: link }), failed: () => { input.focus(); return 'Not copied. The link is marked: copy it by hand.'; },
+      shared: words ? () => ({ text: words, url: link }) : null, failed: () => { input.focus(); return 'Not copied. The link is marked: copy it by hand.'; },
     });
     return el('div', { class: 'keep' }, el('h3', {}, title), el('p', { id: `${id}-h` }, hint, words ? el('q', {}, words) : null),
       el('div', { class: 'field' }, el('div', { class: 'field__box' }, input)), acts);
   }
 
-  function drawPass({ ride: { parties, facts: publicFacts }, me, links }) {
+  function passOn({ ride: { parties, facts: publicFacts }, me, links }) {
     const entries = Object.entries(links ?? {});
-    $('#pass').replaceChildren(...(entries.length ? [
+    return entries.length ? [
       el('h3', {}, entries.length === 1 ? 'A link to pass on' : 'Links to pass on'),
       el('p', {}, 'Send each shop its own link. Whoever seals with it answers for that shop. Only this browser has the links, and each works until that shop has sealed.'),
       el('div', { class: 'pass__links' }, ...entries.map(([id, link]) => linkTag(`pass-${id}`, `Link for ${parties.find((shop) => shop.id === id).name}`, 'This goes along with it: ', link, invitation(publicFacts, me.id, id)))),
-    ] : []));
+    ] : [];
   }
 
   // ---- What happened, and the draw
@@ -531,7 +573,8 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
     if (envelope) drawEnvelope(envelope); else $('#envelope').replaceChildren();
     part('own', [seen.privateLink, status, now.kept], () => $('#own-link').replaceChildren(...(seen.privateLink && !OVER.includes(status)
       ? [linkTag('own-link-text', 'Your private link', `Keep it: it is the only way back in${now.kept ? ' from another browser' : ''}. Send it to nobody.`, now.privateLink)] : [])));
-    part('pass', now.links, () => drawPass(now));
+    // While the shop waits, its links stand in the part above.
+    part('pass', [now.links, status], () => $('#pass').replaceChildren(...(status === 'sealed' ? [] : passOn(now))));
     part('events', [seen.me.id, looked.events], () => $('#events').replaceChildren(...eventLines(looked, seen.me.id).map(({ at, words }) => el('li', {}, words, ' ', el('small', {}, dayAndTime(at))))));
     // The fingerprint is this browser's own, whichever side is shown.
     part('draw', [seen.me.id, seen.draw, record.list, me.sealed], () => drawDraw({ ...seen, me }));

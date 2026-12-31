@@ -31,6 +31,7 @@ test('a real ride: two trucks, four small shops, six browsers, from the neighbor
   await starter.press('Start the ride');
   assert.equal(await starter.run('return document.activeElement.name'), 'truck1.truckDays');
   assert.match(await starter.text('#plan'), /Pick 1 to 3 truck days\.[\s\S]*Type the name of the shop\./);
+  assert.match(await starter.text('#plan'), /Truck days\s+Ask the shop first\. Nobody can change them later in this ride\./);
   await starter.shot('plan-wrong', '#ride-more');
   const days = (id, day) => starter.run(`[...document.querySelectorAll('[name="${id}.truckDays"]')].find((i) => i.nextSibling.textContent === '${day}').click()`);
   await days('truck1', 'Tue');
@@ -52,7 +53,7 @@ test('a real ride: two trucks, four small shops, six browsers, from the neighbor
     await starter.type(`${id}.town`, 'Dover');
   }
   assert.equal(await starter.run("return $('[name=\"small4.miles.truck2\"]').labels[0].textContent"), 'Road miles to Pine Foods, one way');
-  for (const [id, near, far] of [['small1', '21', '90'], ['small2', '9.5', '90'], ['small3', '90', '7'], ['small4', '90', '11']]) {
+  for (const [id, near, far] of [['small1', '21 miles', '90 mi'], ['small2', '9.5', '90'], ['small3', '90', '7'], ['small4', '90', '11']]) {
     await starter.type(`${id}.miles.truck1`, near);
     await starter.type(`${id}.miles.truck2`, far);
   }
@@ -214,7 +215,83 @@ test('without a connection nothing is lost, and the page looks again by itself',
   await mill.close();
 });
 
+// ---- House rules: the shops write them beside their limits, and the AI agent can compare them
+
+const PAIR = {
+  kind: 'real', me: 'small1', miles: { small1: { truck1: 12 } },
+  shops: [{ id: 'truck1', name: 'Mill Market', town: 'Ansel', truckDays: ['tue'] }, { id: 'small1', name: 'Fern Grocery', town: 'Corin' }],
+};
+// Both shops of a real ride have sealed, each in a browser of its own, with these house rules or none.
+async function twoShops({ fern: fernWrote, mill: millWrote }, seen = async () => {}) {
+  const [fern, mill] = [await person(), await person()];
+  for (const visitor of [fern, mill]) await visitor.withoutAssistant();
+  await fern.visit();
+  await fern.run(`const { App: { page } } = await import('/js/app.js'); await page.startRide(${JSON.stringify(PAIR)})`);
+  await fern.until("$('#pass input')");
+  await mill.visit((await fern.link('#pass-truck1')).replace(/^[^#]*/, ''));
+  await mill.until("$('#work form')");
+  if (fernWrote) await fern.type('houseRules', fernWrote);
+  if (millWrote) await mill.type('houseRules', millWrote);
+  await seen(fern, mill);
+  await sealWith(fern, small, ['tue']);
+  await sealWith(mill, truck);
+  await fern.look();
+  await fern.until("$('#work .slip')");
+  return { fern, mill };
+}
+const lines = async (visitor, place) => (await visitor.text(place)).replace(/\s*\n\s*/g, '\n');
+
+test('house rules stand beside the sealed limits, marked as not sealed; the shops in the deal read them on the slip', async () => {
+  const { fern, mill } = await twoShops({ fern: 'Somebody has to help me lift.\nCall the store if I am late.', mill: 'Back door shuts at two <b>sharp</b>.' }, async (visitor) => {
+    assert.match(await lines(visitor, '.limits__rules'), /^House rules, if you like\nNot sealed: the shops in your deal read them\. Who lifts the cases\?/);
+    await visitor.shot('rules-form', '#work');
+  });
+  const rules = ['House rules', 'Mill Market', 'Back door shuts at two <b>sharp</b>.', 'Fern Grocery, you', 'Somebody has to help me lift.', 'Call the store if I am late.'].join('\n');
+  assert.equal(await lines(fern, '.slip__rules'), `${rules}\nThe AI agent can compare them. It can change nothing.\nHave the AI agent compare them`);
+  await fern.shot('rules-slip', '#work');
+  await mill.look();
+  assert.match(await mill.text('#work'), /You answer last/);
+  assert.doesNotMatch(await mill.text('#ride'), /help me lift/, 'the small shop answers first');
+  await fern.press('Say yes');
+  await fern.until("$('#work').innerText.includes('You said yes.')");
+  assert.equal(await lines(fern, '.slip__rules'), rules, 'after the yes they stay, without the button');
+  await mill.look();
+  await mill.until("$('.slip__rules')");
+  assert.match(await lines(mill, '.slip__rules'), /^House rules\nMill Market, you\n[^]*\nFern Grocery\n[^]*\nHave the AI agent compare them$/);
+  await mill.press('Say yes');
+  await mill.status('Everyone said yes. The ride is on.');
+  assert.ok(await mill.run("return $('.slip__rules').checkVisibility()"), 'also on the slip to print');
+  for (const visitor of [fern, mill]) await visitor.close();
+});
+
+test('the AI agent is asked to compare the rules of real shops, and what it found stands on the slip', async () => {
+  const { fern, mill } = await twoShops({ fern: 'Somebody has to help me lift.', mill: 'You load your own cases.' });
+  const lit = () => fern.run("return [...document.querySelectorAll('.slip button')].filter((e) => e.checkVisibility() && !e.className.includes('button--')).map((e) => e.textContent)");
+  assert.deepEqual(await lit(), ['Have the AI agent compare them']);
+  await fern.press('Have the AI agent compare them');
+  assert.match(await fern.text('.slip__ask [role=status]'), /^The assistant is not running\./);
+  // A chat like the kit's, without its AI
+  await fern.run("window.sent = []; $('[data-ns-slot=chat]').innerHTML = '<input id=ns-input><button id=ns-send>Send</button>'; $('#ns-send').onclick = () => window.sent.push($('#ns-input').value)");
+  await fern.press('Have the AI agent compare them');
+  const [question] = await fern.run('return window.sent');
+  assert.match(question, /^In this ride, Fern Grocery would pick up its order at Mill Market on Tuesday (at midday|in the afternoon)\. Compare the house rules that the owners wrote on this page\. What would clash\?$/);
+  assert.deepEqual(await lit(), ['Say yes']);
+  await fern.run(`const { hear } = await import('/js/ask.js'); hear(${JSON.stringify(question)}, { settle: [{ about: 'Lifting', says: 'Nobody helps the driver.' }], fits: [], wayOut: null, drive: 'Bring boxes.' })`);
+  assert.match(await lines(fern, '.slip__found'), /^Settle first with Mill Market\nLifting\. Nobody helps the driver\.\nBefore you drive: Bring boxes\.\nCopy this for Mill Market\n(Share\n)?The AI agent found this in the shops' house rules\. It can be wrong: read their own words\.$/);
+  assert.equal(await fern.run("return Boolean($('.slip__ask'))"), false);
+  await fern.run("$('[data-ns-slot=chat]').replaceChildren()");
+  await fern.shot('rules-found', '#work');
+  for (const visitor of [fern, mill]) await visitor.close();
+});
+
+test('when a shop wrote no house rules, the slip says what to ask on the phone', async () => {
+  const { fern, mill } = await twoShops({ mill: 'Knock hard.' });
+  assert.equal(await lines(fern, '.slip__rules'), 'House rules\nMill Market\nKnock hard.\nFern Grocery wrote none. Before you say yes, ask on the phone: who lifts the cases, when does the door close, what if someone is late, and whose boxes?');
+  assert.equal(await fern.run("return $('.slip__ask')"), null, 'there is nothing to compare');
+  for (const visitor of [fern, mill]) await visitor.close();
+});
+
 test('nothing was asked of another site, and no script failed', () => {
   assert.deepEqual(outside, []);
-  assert.deepEqual(errors, []);
+  assert.deepEqual(errors.filter((text) => !/Assistant startup failed/.test(text)), [], 'but where the assistant was taken away');
 });

@@ -133,6 +133,22 @@ Until then only cut-off previews of the two posts had been read. The lines and t
 - **Quotations are checked by code.** An AI that is told to quote can still make words up.
 - **What the agents found stands on the slip.** Before, it stayed in the chat, away from the button it is meant for.
 
+## December 31, 2026: what two more test visitors found
+
+- **The AI names facts, code draws the conclusion.** With the method of the day before, the comparison was right, and yet on Cottonwood's site it called "the forklift
+  does it" a clash on 4 of 5 dates we tried. Only the date in the shop's facts had changed. Now the agent notes behind each quotation what it means ("Needs help:
+  yes", "Help there: always"), and `kit/chat-care.js` works out whether that fits. The facts the comparing agent reads no longer hold a date.
+- **A question about a day needs the calendar.** Bell's agent said that next Tuesday at 4 pm works. It was the first Tuesday of the month, when the back door closes at
+  two. The next truck days now come with their place in the month, from code.
+- **The agent asks the others, not the owner.** Both visitors wondered why it wanted to contact the shop they were playing. The visitor's own house rules now stand in
+  the form, where they can be changed.
+- **A way out, not only a clash.** Tansy Corner Store rides on the same truck and lifts for others if asked. Nobody asked it. Now every other shop of the deal is asked.
+- **Real shops write their house rules on the page.** Before, a ride between real shops had no agent part at all. The words of strangers go to the agent that can do
+  nothing, as before; `tests/obedient.json` counts them.
+- **Owners write about anything.** Asked with Google's Gemini 3.5 Flash-Lite through the settings dialog (the one test with a key of our own, twelve questions, three of them not answered
+  because Google was overloaded), the agent found "cash only" against "checks only" and had no point to put it under. "Anything else" is that point.
+- **A waiting question stays in sight.** What a shop answered used to push the next "Allow" out of the chat window, so both visitors thought that it had stopped.
+
 ## Where this stands next to the lead judge's own demo
 
 The contest spec, section 7, lists "Transactions negotiation and arbitration" first among its extensions and links

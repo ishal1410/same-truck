@@ -70,6 +70,7 @@
       "work_out_cost",
       "get_ride",
       "get_letter",
+      "read_house_rules",
       "start_ride",
       "seal_limits",
       "approve_deal",

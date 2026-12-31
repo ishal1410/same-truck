@@ -133,7 +133,7 @@ export function createRide({ fetch, keep, drafts, address, cost, changed = () =>
     const { me, typed, ride: { facts } } = now;
     const read = readTyped(me.role, typed);
     const known = knownFacts(facts, me.id, typed);
-    return read.ok ? { ok: true, known, warning: warningFor(facts, me.id, read.limits), numbers: typedWords(me.role, typed) } : { ...read, known };
+    return read.ok ? { ok: true, known, warning: warningFor(facts, me.id, read.limits), numbers: typedWords(me.role, typed), houseRules: typed.houseRules ?? '' } : { ...read, known };
   }
 
   // ---- Reading a ride
@@ -335,7 +335,7 @@ export function createRide({ fetch, keep, drafts, address, cost, changed = () =>
     keepRecord({ ...kept(), made: kept().made ?? newKey() });
     drafts.set(name, { typed, tried: typed });
     const { invite, made, lock, list } = now.record;
-    const reply = await ask(`/${record.id}/seal`, { body: { key: invite, newKey: made, lock, offersHash: list, limits: read.limits } });
+    const reply = await ask(`/${record.id}/seal`, { body: { key: invite, newKey: made, lock, offersHash: list, limits: read.limits, houseRules: record.sample ? undefined : typed.houseRules } });
     if (!reply.ok) {
       if (reply.http) { drafts.set(name, { typed }); await refresh(); }
       return refuse(reply.field, reply.reason);
@@ -391,11 +391,22 @@ export function createRide({ fetch, keep, drafts, address, cost, changed = () =>
       closesAt: deal?.closesAt ?? ride.closesAt,
       deal: status === 'deal' || status === 'agreed' ? {
         terms: deal.terms && publicTerms(deal.terms), termsId: termsId || null, lasts: deal.lasts, waitingFor: deal.waitingFor,
-        saidYes: deal.approvals.filter(({ approved }) => approved).map(({ name }) => name),
+        saidYes: deal.approvals.filter(({ approved }) => approved).map(({ name }) => name), houseRulesFrom: deal.houseRules.map(({ name }) => name),
       } : null,
       inTheWay: deal?.without ?? null, calledOffBecause: deal?.reason ?? null,
       events: ride.events.map(({ at, what, party }) => ({ at, what, shop: shopName(party) })),
     };
+  }
+
+  // Only the agent that compares shops gets these words. Another shop typed them, so the agent that can act must not read them.
+  function houseRules() {
+    const { ride, deal, me, typed } = now;
+    if (!ride) return noRide();
+    if (!deal?.terms) return refuse('deal', 'There is no deal yet.');
+    // In a sample ride only the visitor's shop has its rules here. The others have theirs on their own sites.
+    const own = String(typed.houseRules ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
+    const shops = ride.sample ? [{ name: me.name, rules: own }].filter(({ rules }) => rules.length) : deal.houseRules.map(({ name, rules }) => ({ name, rules }));
+    return shops.length || ride.sample ? { ok: true, shops } : refuse('houseRules', 'No shop in this deal wrote house rules.');
   }
 
   const rides = () => Object.entries(keep.all()).map(([id, { shop, sample, started }]) => ({ id, shop: shop ?? null, sample: Boolean(sample), started }))
@@ -403,7 +414,7 @@ export function createRide({ fetch, keep, drafts, address, cost, changed = () =>
   const slip = () => (['deal', 'agreed'].includes(shown().status) ? { ok: true, ...slipOf(shown()) } : noRide());
 
   return {
-    methods: { startRide, openRide, rideState, checkTyped, sealTyped, approve, cancel, slip },
+    methods: { startRide, openRide, rideState, houseRules, checkTyped, sealTyped, approve, cancel, slip },
     page: { type, refresh, leave, forget, tryAgain, lookAs, rides, lastOpen: () => (keep.get(drafts.get('open')) ? drafts.get('open') : null) },
     now: () => now,
   };

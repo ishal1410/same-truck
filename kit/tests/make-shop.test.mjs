@@ -53,6 +53,16 @@ test('one command makes a finished site for a real shop, with its own address an
   assert.ok(!tools.some(({ instructions = '' }) => instructions.includes('ride window for shop')));
 });
 
+test('the first screen names the shop\'s AI agent, with one link that leads to it', () => {
+  const page = make('front', EXAMPLE).file('index.html');
+  const [front] = page.match(/<header class="shop">[\s\S]*?<\/header>/);
+  // In the strip at the very top: below the picture it would be off the first screen of a low or a wide window.
+  assert.match(front, /<p class="shop__top">\s*<a class="button button--plain" href="#assistant">Ask our AI agent<\/a>\s*<\/p>/);
+  assert.equal(front.match(/<a /g).length, 1);
+  assert.match(page, /<section id="assistant"/);
+  assert.match(make('front of a sample', { ...EXAMPLE, sample: true }).file('index.html'), /<p class="shop__top">\s*<span class="tag">Sample shop<\/span>\s*<a /);
+});
+
 test('a shop whose neighbors have no agent yet gets one agent, which asks only the dock', () => {
   const { file, manifest } = make('alone', { ...EXAMPLE, neighbors: EXAMPLE.neighbors.map(({ network, ...neighbor }) => neighbor) });
   const { tools } = JSON.parse(file(`${manifest.networks[0].name}.network.json`));

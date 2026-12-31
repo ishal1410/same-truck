@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { load } from './from-source.mjs';
 
-const { createNeighbors, whereFrom } = await import('../public/js/neighbors.js');
+const { amountIn, createNeighbors, QUESTION, whereFrom } = await import('../public/js/neighbors.js');
 const today = () => new Date('2027-01-05T12:00:00');
 const make = (options) => createNeighbors({ load, today, ...options });
 const selden = { town: 'Selden', state: 'Kansas' };
@@ -18,6 +18,11 @@ test('finds the real stores around a town, nearest first, and suggests one', asy
   assert.match(found.note, /straight/);
   assert.match(found.note, /None has joined/);
   assert.match(found.note, /Stores in the visitor's own town are left out/);
+});
+
+test('agents hear that nobody here knows where a truck stops, and what to do about it', async () => {
+  const { note } = await make().findNeighbors(selden);
+  assert.match(note, /The list does not say whether a grocery truck stops at any of them\. Say so, and that the visitor should call the store and ask\.$/);
 });
 
 test('reads the state in either place', async () => {
@@ -38,8 +43,41 @@ test('an empty or unknown town gets a reason and keeps what was found before', a
   assert.equal(page.known().town.name, 'Selden');
 });
 
-test('a ZIP code gets its own answer', async () => {
-  assert.deepEqual(await make().findNeighbors({ town: '67757' }), { ok: false, field: 'town', reason: "Type the town's name, not the ZIP code." });
+test('a misspelled town in a known state: the nearest names there, best first, as a choice', async () => {
+  const page = make();
+  const asked = await page.findNeighbors({ town: 'Pallisade, Nebraska' });
+  assert.deepEqual([asked.ok, asked.field, asked.reason, asked.more], [false, 'town', 'No town called Pallisade in Nebraska. Did you mean Palisade?', 0]);
+  assert.deepEqual(asked.towns.map(({ name, state, people }) => [name, state, people]), [['Palisade', 'NE', 277]]);
+  assert.equal((await page.findNeighbors({ town: 'Palisade', state: 'NE', id: asked.towns[0].id })).town.name, 'Palisade', 'the id picks it');
+  const both = await page.findNeighbors({ town: 'Seldn', state: 'KS' });
+  assert.equal(both.reason, 'No town called Seldn in Kansas. Did you mean one of these?');
+  assert.deepEqual(both.towns.map(({ name }) => name), ['Selden', 'Sedan']);
+  // A wrong first letter, two letters that changed places, and a phone that knew better
+  for (const [typed, right] of [['Kolby KS', 'Colby'], ['Sedlen, Kansas', 'Selden'], ['Moxie, Kansas', 'Hoxie'], ['Charlestn, West Virginia', 'Charleston'], ['medisin lodge, ks', 'Medicine Lodge']]) {
+    const { towns = [], reason } = await page.findNeighbors({ town: typed });
+    assert.equal(towns[0]?.name, right, `${typed}: ${reason}`);
+    assert.ok(towns.length <= 5);
+  }
+});
+
+test('no hint asks for a state that was already given', async () => {
+  const page = make();
+  const none = { ok: false, field: 'town', reason: 'No town called Zzzz in Kansas. Check the spelling, or try the next town.' };
+  assert.deepEqual(await page.findNeighbors({ town: 'Zzzz, Kansas' }), none);
+  assert.deepEqual(await page.findNeighbors({ town: 'Zzzz', state: 'KS' }), none);
+  const noState = { ok: false, field: 'state', reason: 'No state called Kansass. Type it like Selden, Kansas.' };
+  assert.deepEqual(await page.findNeighbors({ town: 'Selden, Kansass' }), noState);
+  assert.deepEqual(await page.findNeighbors({ town: 'Selden', state: 'Kansass' }), noState);
+  assert.equal((await page.findNeighbors({ town: 'Washington, D.C.' })).town?.state, 'DC');
+});
+
+test('a ZIP code names no town here: alone it gets its own answer, beside a town it is left out', async () => {
+  const page = make();
+  for (const town of ['67757', '67757-1234', '67757, KS', '67757 Kansas']) {
+    assert.deepEqual(await page.findNeighbors({ town }), { ok: false, field: 'town', reason: "Type the town's name, not the ZIP code." }, town);
+  }
+  for (const town of ['Selden, KS 67757', 'Selden KS 67757-1234', '67757 Selden, Kansas']) assert.equal((await page.findNeighbors({ town })).town?.state, 'KS', town);
+  assert.equal((await page.findNeighbors({ town: ' , ' })).reason, 'Type your town, like Selden, Kansas.');
 });
 
 test('several towns with one name: asks which, and the id picks one', async () => {
@@ -177,6 +215,34 @@ test('works out the cost with the engine\'s own drive', () => {
   }
 });
 
+test('what the same goods cost today turns the sum into a yes or a no', () => {
+  const page = make();
+  const asked = { cases: 14, orderDollars: 420, miles: 18, feeCents: 125 };
+  // The goods for $420.00 and $45.04 on top: $465.04 a week.
+  assert.equal(page.workOutCost({ ...asked, todayDollars: 520 }).saveCents, 5496);
+  assert.equal(page.workOutCost({ ...asked, todayDollars: 450.5 }).saveCents, -1454);
+  assert.equal(page.known().cost.todayDollars, 450.5);
+  assert.ok(!('saveCents' in page.workOutCost({ ...asked, orderDollars: undefined, todayDollars: 520 })), 'nothing to compare with');
+  for (const todayDollars of [0, -5, NaN, 1_000_001]) {
+    const { ok, field, reason } = page.workOutCost({ ...asked, todayDollars });
+    assert.deepEqual([ok, field, reason], [false, 'todayDollars', 'Enter dollars, like 520.']);
+  }
+});
+
+test('a number may come with its unit, in every field of the sum', () => {
+  for (const [field, [amount, ...ways]] of Object.entries({
+    cases: [25, '25', ' 25 Cases ', '25 cases a week', '25 cases/week'],
+    orderDollars: [1420, '$1,420', '1420 dollars', '$1,420 a week', '1420 dollars per week', '$1420/wk'],
+    miles: [21.5, '21.5', '21.5 miles', '21.5mi', '21.5 mi. one way', '21.5 miles each way'],
+    feeCents: [1.25, '$1.25', '$1.25 a case', '1.25 dollars per case', '$1.25/case'],
+    todayDollars: [520, '520', '$520 a week'],
+  })) for (const way of ways) assert.equal(amountIn(field, way), amount, `${field}: ${way}`);
+  // Another unit makes it another number.
+  for (const [field, way] of [['miles', '34 km'], ['miles', '21 cases'], ['miles', '42 miles round trip'], ['miles', 'miles'], ['feeCents', '50 cents'], ['cases', 'two dozen'], ['cases', '20-25'], ['cases', ''], ['orderDollars', '420 a month']]) {
+    assert.ok(Number.isNaN(amountIn(field, way)), `${field}: ${way}`);
+  }
+});
+
 test('the sum needs no order value: without it only the share of the order is missing', async () => {
   const page = make();
   await page.findNeighbors(selden);
@@ -222,6 +288,28 @@ test('the letter: blanks when nothing is known, facts when they are', async () =
   assert.match(text, /unique/);
   assert.match(text, /https:\/\/ndsu\.edu\//);
   assert.equal(page.letter().text, text, 'what was typed is remembered');
+});
+
+test('the letter asks for an answer in writing, so it says where to send one', () => {
+  const page = make();
+  assert.match(page.letter().text, /Thank you,\n\n_{20}\nReach me at: _{20}\n\nSource:/, 'a line to write on');
+  const contact = "Dale's Grocery, 12 Main Street, Selden";
+  const { text, names } = page.letter({ shop: "Dale's Grocery", owner: 'Dale', contact });
+  assert.match(text, /\n\nDale\nReach me at: Dale's Grocery, 12 Main Street, Selden\n\n/);
+  // The agents get the letter without these, taken out one after the other. A short one first would leave the rest of a longer one standing.
+  assert.deepEqual(names, [contact, "Dale's Grocery", 'Dale']);
+});
+
+test('the letter fits a deal of any number of shops, and names those it knows of', () => {
+  const page = make();
+  const deal = { shop: 'Plum Hollow Grocery', town: 'Plum Hollow', cases: 14, orderCents: 42000, host: { name: 'Bell & Daughters Market', town: 'Bell Crossing' } };
+  const about = (others) => page.letter({}, { ...deal, others }).text;
+  assert.match(about(['Tansy Corner Store']), /if you allow it\. Tansy Corner Store would add its order too\.\n/);
+  assert.match(about(['Tansy Corner Store', 'Fern & Co']), /if you allow it\. Tansy Corner Store and Fern & Co would add their orders too\.\n/);
+  for (const text of [about(), about([]), page.letter({}, null).text]) {
+    assert.ok(text.split('\n\n').includes(QUESTION), 'the question stands alone, so the page can make it the headline');
+    assert.doesNotMatch(text, /\btwo\b|would add/i);
+  }
 });
 
 test('tells the page about every change', async () => {

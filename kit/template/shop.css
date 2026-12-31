@@ -10,8 +10,10 @@ main { overflow: clip; }
 .shop__scene { position: absolute; inset: 0; }
 .shop__scene svg { position: absolute; bottom: -1px; left: calc(50% - var(--cx) * var(--u)); width: calc(1600 * var(--u)); height: calc(700 * var(--u)); overflow: visible; }
 .shop > :not(.shop__scene) { position: relative; }
-.shop > .shop__tag { position: absolute; z-index: 2; top: 14px; left: 16px; }
-.shop__tag .tag { font-size: 1.125rem; }
+/* In sight in every window: what this page is, and the way to the shop's agent */
+.shop > .shop__top { --focus: var(--lamp); position: absolute; z-index: 2; top: 8px; left: 16px; display: flex; align-items: center; gap: 12px; }
+.shop__top .tag { font-size: 1.125rem; }
+.shop__top .button { min-height: 44px; padding: 6px 16px; font-size: var(--size-small); }
 .shop h1 { font-size: clamp(2.25rem, 1.4rem + 3vw, 4.25rem); }
 .shop__sign p { font-size: var(--size-lead); }
 .shop__about { font-size: var(--size-lead); line-height: 1.4; text-wrap: pretty; }
@@ -142,8 +144,9 @@ main { overflow: clip; }
 /* Phones: the building in the middle, the sign in front of it. */
 @media (max-width: 760px) {
   .shop { --u: .52px; }
-  .shop > .shop__tag { top: 10px; left: 10px; }
-  [data-look="porch"] .shop { --cx: 1100; padding: 3.875rem 5vw calc(450 * var(--u)); }
+  .shop > .shop__top { left: 10px; gap: 8px; }
+  .shop__top .button { padding-inline: 10px; white-space: nowrap; }
+  [data-look="porch"] .shop { --cx: 1100; padding: 4.5rem 5vw calc(450 * var(--u)); }
   [data-look="porch"] :is(.shop__sign, .shop__about) { width: auto; }
   [data-look="porch"] .shop__sign::after { height: 60px; }
   [data-look="pumps"] .shop { --cx: 500; padding: 3.625rem 5vw calc(410 * var(--u)); }

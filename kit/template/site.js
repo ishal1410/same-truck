@@ -24,7 +24,7 @@ export class AssistantMount {
   /**
    * What each action of this page did, for the line under every answer.
    */
-  static DOES = { get_shop_facts: "this shop's facts", get_forecast: "the forecast" };
+  static DOES = { get_shop_facts: "this shop's facts", get_truck_days: "the next truck days", get_forecast: "the forecast" };
 
   /**
    * Boot the runtime and report the result in the status line.
