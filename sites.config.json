@@ -1,0 +1,19 @@
+{
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "local": {
+    "dock": "http://localhost:8800",
+    "plum": "http://localhost:8801",
+    "tansy": "http://localhost:8802",
+    "bell": "http://localhost:8803",
+    "cottonwood": "http://localhost:8804",
+    "ai": "http://localhost:8805"
+  },
+  "live": {
+    "dock": "https://same-truck.prairie-shops.workers.dev",
+    "plum": "https://plum-hollow.prairie-shops.workers.dev",
+    "tansy": "https://tansy-corner.prairie-shops.workers.dev",
+    "bell": "https://bell-and-daughters.prairie-shops.workers.dev",
+    "cottonwood": "https://cottonwood-foods.prairie-shops.workers.dev",
+    "ai": "https://same-truck-ai.prairie-shops.workers.dev"
+  }
+}

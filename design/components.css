@@ -1,0 +1,195 @@
+/* Same Truck: the shared parts. Needs tokens.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--snow); color: var(--ink); font: 400 var(--size-body)/1.5 var(--text); }
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.1; text-wrap: balance; }
+h2 { font-size: var(--size-1); }
+h3 { font-size: var(--size-2); }
+p { margin: 0; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+[hidden] { display: none !important; }
+
+/* Every focus ring is this one. Dark and red surfaces set --focus to a light colour. */
+:focus-visible { outline: 3px solid var(--focus, var(--ink)); outline-offset: 3px; }
+
+/* ---------- Buttons: a lit sign. Disabled is only the outline where the sign will hang. */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6em;
+  min-height: 52px; padding: 10px 24px;
+  border: 3px solid var(--ink); border-radius: var(--r-part);
+  background: var(--lamp); color: var(--ink);
+  font: 700 1.125rem/1.2 var(--text); text-decoration: none; cursor: pointer;
+  transition: background var(--quick), box-shadow var(--quick), transform var(--quick) var(--press);
+}
+.button:hover { background: #fff0b0; box-shadow: 0 0 20px 3px rgb(255 206 92 / .75); }
+.button:active { background: var(--lamp-deep); transform: scale(.97); }
+.button--plain { background: #fff; }
+.button--plain:hover { background: var(--lilac); box-shadow: none; }
+.button--stop { background: #fff; border-color: var(--red); color: var(--red-deep); }
+.button--stop:hover { background: var(--red); color: #fff; box-shadow: none; }
+.button:disabled { background: transparent; border: 2px dashed var(--edge); color: var(--muted); font-weight: 400; box-shadow: none; transform: none; cursor: not-allowed; }
+/* aria-busy: three bulbs take turns */
+.button[aria-busy="true"]::before {
+  content: ""; width: 34px; height: 10px;
+  background: radial-gradient(circle 4px, var(--ink) 92%, transparent) 0 0/12px 10px;
+}
+@media (prefers-reduced-motion: no-preference) { .button[aria-busy="true"]::before { animation: bulbs 1s steps(3, jump-none) infinite; } }
+@keyframes bulbs { from { clip-path: inset(0 22px 0 0); } to { clip-path: inset(0); } }
+
+/* ---------- Form fields */
+.field { display: grid; gap: 6px; max-width: 26rem; }
+.field label, .picks legend { font-weight: 700; }
+.field__hint { font-size: var(--size-small); color: var(--muted); }
+.field__box { display: flex; align-items: center; border: 2.5px solid var(--ink); border-radius: var(--r-part); background: #fff; overflow: hidden; }
+.field__box > span { padding-inline: 14px; color: var(--muted); }
+.field__box > span:first-child { padding-right: 0; }
+.field input, .field select { flex: 1; width: 100%; min-width: 0; min-height: 52px; padding: 8px 14px; border: 0; background: transparent; color: inherit; font: inherit; }
+.field :is(input, select):focus-visible { outline: none; }
+.field__box:has(:focus-visible) { outline: 3px solid var(--focus, var(--ink)); outline-offset: 3px; }
+.field select { appearance: none; padding-right: 48px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%232a1230' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 18px center/16px 10px no-repeat; }
+.field ::placeholder { color: var(--muted); opacity: 1; }
+.field__error { display: flex; gap: 8px; color: var(--red-deep); font-weight: 700; font-size: var(--size-small); }
+.field__error::before { content: "!"; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--red); color: #fff; text-align: center; line-height: 1.5; }
+.field:has([aria-invalid="true"]) .field__box { border-color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); }
+
+/* My limits: the whole form. Lines that go across both columns get .limits__all. */
+.limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--s3) var(--s4); align-items: start; }
+.limits__all { grid-column: 1 / -1; }
+p.limits__all { max-width: 42rem; text-wrap: balance; }
+.limits__known { font-size: var(--size-lead); line-height: 1.35; }
+
+/* Days and times: small signs you switch on */
+.picks { margin: 0; padding: 0; border: 0; min-width: 0; }
+.picks legend { padding: 0; margin-bottom: 8px; }
+.picks > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks label { position: relative; display: block; }
+.picks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.picks span { display: flex; align-items: center; min-height: 48px; padding: 6px 16px; border: 2.5px solid var(--edge); border-radius: var(--r-part); background: #fff; transition: background var(--quick); }
+.picks :checked + span { border-color: var(--ink); background: var(--lamp); font-weight: 700; }
+.picks :checked + span::before { content: ""; width: 7px; height: 13px; margin: -4px 10px 0 2px; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(42deg); }
+.picks input:hover + span { border-color: var(--ink); }
+.picks input:focus-visible + span { outline: 3px solid var(--focus, var(--ink)); outline-offset: 3px; }
+
+/* ---------- Notice: something is in the way, and what to do about it. --stop when a step failed, --empty when there is nothing yet */
+.notice { display: grid; gap: 12px; justify-items: start; align-content: start; padding: 16px 20px 18px; border: 2.5px solid var(--ink); border-radius: var(--r-part); background: var(--rose); }
+.notice b { display: block; }
+.notice p { text-wrap: pretty; }
+.notice--stop { border-color: var(--red); background: #fff; }
+.notice--stop b { color: var(--red-deep); }
+.notice--empty { border: 2.5px dashed var(--edge); background: transparent; }
+
+/* Several towns with one name */
+.choices { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; border: 0; }
+.choices legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.choices .button { justify-content: space-between; }
+.choices small { font: 400 var(--size-small)/1.2 var(--text); color: var(--muted); }
+
+/* ---------- Private link: a paper key tag */
+.keep { display: grid; gap: 12px; padding: 20px 24px 24px 60px; background: radial-gradient(circle 9px at 30px 50%, var(--snow) 94%, transparent), var(--rose); clip-path: polygon(26px 0, 100% 0, 100% 100%, 26px 100%, 0 calc(100% - 34px), 0 34px); }
+.keep .field { max-width: none; }
+
+/* ---------- Paper tag: "Sample" goes on every invented shop, deal and number */
+.tag {
+  display: inline-block; padding: 1px 12px 1px 26px;
+  background: radial-gradient(circle 3px at 14px 50%, var(--snow) 90%, transparent), var(--rose);
+  clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+  color: var(--ink); font: 700 var(--size-small)/1.6 var(--text);
+}
+
+/* ---------- Street: the evening the shop cards stand in. Use it as the band behind them. */
+.street { --focus: var(--lamp); color: var(--snow); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 120' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q300 0 700 26T1600 14V120H0Z' fill='%23a189bf'/%3E%3Cpath d='M0 62Q420 34 860 56T1600 44V120H0Z' fill='%23fbf4f8'/%3E%3C/svg%3E") 50% 100%/100% 120px no-repeat, linear-gradient(var(--night), #61427c) #61427c; }
+.street__shops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--s4); }
+
+/* ---------- Shop card: a shopfront. data-truck switches its light on. */
+.shop-card { --focus: var(--ink); position: relative; color: var(--ink); display: flex; flex-direction: column; margin-top: 12px; padding: 12px 12px 14px; border-radius: 3px 3px 0 0; background: #4d3969; box-shadow: 0 8px 0 var(--shade); }
+.shop-card::before { content: ""; position: absolute; inset: -11px -5px auto; height: 16px; border-radius: 9px 9px 0 0; background: var(--roof-snow); }
+.shop-card__sign { padding: 11px 14px 12px; border: 3px solid #7a6296; border-radius: var(--r-mark); background: #3a2a55; color: var(--snow); font-size: 1.5rem; text-align: center; }
+.shop-card__awning { height: 12px; }
+.shop-card__front { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 20px; background: var(--lilac); border: 4px solid #7a6296; }
+.shop-card__front .button { margin-top: auto; }
+.shop-card[data-truck] { background: #8f4663; }
+.shop-card[data-truck] .shop-card__sign { border-color: #f1d3cf; background: var(--red); box-shadow: inset 0 0 0 3px var(--red), inset 0 0 0 4.5px var(--lamp); }
+.shop-card[data-truck] .shop-card__awning { height: 30px; margin: 10px -18px -8px; position: relative; background: var(--awning) 0 0/56px calc(100% + 2px) round no-repeat; }
+.shop-card[data-truck] .shop-card__front { background: linear-gradient(#fffdf0, #ffedb4); border-color: #f1d3cf; padding-top: 24px; }
+
+.facts { display: grid; gap: 6px; margin: 0; }
+.facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding-bottom: 5px; background: radial-gradient(circle 1.2px, var(--edge) 90%, transparent) 0 100%/8px 3px repeat-x; }
+.facts dd { margin: 0 0 0 auto; font-weight: 700; text-align: right; }
+
+/* ---------- Envelope: data-state is waiting, open, sealed or gone */
+.envelopes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--s3) var(--s2); }
+.envelope { margin: 0; text-align: center; }
+.envelope svg { display: block; width: 100%; max-width: 230px; height: auto; margin-inline: auto; overflow: visible; }
+.envelope figcaption { text-wrap: balance; }
+.envelope figcaption b { display: block; font: 400 1.25rem/1.2 var(--display); }
+.envelope [class^="env-"] { transition: transform .32s var(--roll), opacity .2s; transform-box: view-box; }
+.env-outline, .env-bits { opacity: 0; }
+.env-closed { transform: scaleY(0); transform-origin: 50% 66px; }
+.env-raised { transform-origin: 50% 66px; }
+.env-wax { opacity: 0; transform: scale(1.9); transform-origin: 110px 128px; }
+.envelope[data-state="waiting"] { color: var(--muted); }
+.envelope[data-state="waiting"] :is(.env-back, .env-raised, .env-letter, .env-front) { opacity: 0; }
+.envelope[data-state="waiting"] .env-outline { opacity: 1; }
+.env-letter { transform-origin: 50% 24px; }
+.envelope[data-state="sealed"] .env-letter { transform: translateY(46px) scaleY(.85); }
+.envelope[data-state="sealed"] .env-raised { transform: scaleY(0); transition-delay: .25s; }
+.envelope[data-state="sealed"] .env-closed { transform: none; transition-delay: .5s; }
+.envelope[data-state="sealed"] .env-wax { opacity: 1; transform: none; transition: transform .22s .85s var(--press), opacity .05s .85s; }
+.envelope[data-state="gone"] .env-letter { opacity: 0; transform: translateY(46px) scaleY(.85); }
+.envelope[data-state="gone"] .env-bits { opacity: 1; }
+
+/* ---------- Deal slip: a delivery ticket torn off the pad */
+.slip { position: relative; max-width: 26rem; filter: drop-shadow(0 6px 0 var(--shade)); }
+.slip__paper { padding: 0 20px 34px; background: #fff; -webkit-mask: var(--torn); mask: var(--torn); }
+.slip__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -20px 18px; padding: 12px 20px; background: var(--red); color: #fff; }
+.slip__when { font: 400 1.75rem/1.15 var(--display); }
+.slip__when span { display: block; font: 400 var(--size-lead)/1.35 var(--text); }
+.slip .facts, .slip__when + .lamps { margin-block: 16px; }
+.slip .facts > .slip__sum { font-size: 1.25rem; padding-block: 4px 9px; }
+.slip__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.slip__terms { display: grid; gap: 8px; margin: 18px 0 0; font-size: var(--size-small); line-height: 1.4; }
+.slip__terms > div { display: grid; grid-template-columns: 5rem 1fr; gap: 12px; }
+.slip__terms dt { font-weight: 700; }
+.slip__terms dd { margin: 0; }
+.slip__note { margin-top: 16px; padding: 10px 14px; background: var(--rose); font-size: var(--size-small); line-height: 1.4; }
+.slip__again { margin-top: 18px; padding-top: 14px; border-top: 2.5px solid var(--ink); }
+.slip__again b { font-size: 1.375rem; }
+.slip__again + .slip__acts { margin-top: 10px; }
+.slip details { margin-top: 16px; }
+.slip summary { min-height: 44px; padding-block: 8px; font-weight: 700; cursor: pointer; }
+.slip details .slip__terms { margin-top: 4px; }
+.slip__stamp { width: max-content; margin: 16px 0 4px auto; padding: 4px 16px 6px; border: 4px solid var(--red); border-radius: 8px; color: var(--red); font: 400 2rem/1.1 var(--display); transform: rotate(-9deg); }
+
+/* Who has said yes: one lamp each */
+.lamps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.lamps li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.lamps span { flex: 1 1 11rem; min-width: 0; }
+.lamps li::before { content: ""; flex: none; width: 18px; height: 18px; border: 2.5px solid var(--ink); border-radius: 50%; background: #fff; }
+.lamps li[data-yes]::before { background: var(--lamp); box-shadow: 0 0 9px 2px rgb(255 196 74 / .9); }
+.lamps b { margin-left: auto; white-space: nowrap; font-weight: 400; color: var(--muted); }
+.lamps li[data-yes] b { font-weight: 700; color: var(--ink); }
+
+/* ---------- Status line: the street this evening, then four lamps on one wire. art/ride-*.svg shows how it went. */
+.route { --focus: var(--lamp); display: flex; flex-direction: column; overflow: clip; padding-bottom: 22px; border-radius: var(--r-board); background: var(--night); color: var(--snow); }
+.route img { display: block; width: 100%; height: auto; }
+.route ol { display: grid; grid-template-columns: repeat(4, 1fr); margin: 18px 10px 14px; padding: 0; list-style: none; }
+.route li { position: relative; display: grid; justify-items: center; gap: 8px; font-size: var(--size-small); }
+.route li::before { content: ""; position: relative; z-index: 1; width: 24px; height: 24px; border: 3px solid #a58fc0; border-radius: 50%; background: var(--night); }
+.route li + li::after { content: ""; position: absolute; top: 11px; right: calc(50% + 12px); width: calc(100% - 24px); height: 2px; background: #6b5790; }
+.route li[data-on]::before { border-color: var(--lamp); background: var(--lamp); box-shadow: 0 0 16px 4px rgb(255 214 107 / .55); }
+.route li[data-on] + li[data-on]::after { top: 8px; height: 8px; background: radial-gradient(circle 3px, #fff3bd 90%, transparent) 50% 50%/14px 8px, linear-gradient(#6b5790, #6b5790) 0 50%/100% 2px no-repeat; }
+.route li[data-stop]::before { border-color: #ff9d9d; background: linear-gradient(45deg, transparent 43%, #ff9d9d 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #ff9d9d 43% 57%, transparent 57%), var(--night); }
+.route li span { padding: 1px 6px; border-radius: var(--r-mark); }
+.route li[aria-current] span { background: var(--snow); color: var(--ink); font-weight: 700; }
+.route li[aria-current]:not([data-on], [data-stop])::before { border-color: var(--snow); }
+.route p { padding-inline: 20px; font-size: var(--size-lead); line-height: 1.35; text-align: center; text-wrap: balance; }
+.route .button { align-self: center; margin-top: 16px; }
+
+/* Reduced motion: every change of state is instant. */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+:root {
+  --roof-snow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 16' preserveAspectRatio='none'%3E%3Cpath d='M0 0H160V9C150 16 134 8 120 11S94 17 78 12S44 7 30 12S8 15 0 9Z' fill='%23fff'/%3E%3C/svg%3E") 0 0/160px 100% round;
+  --awning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 30' preserveAspectRatio='none'%3E%3Cpath d='M0 0H28V18Q14 34 0 18Z' fill='%23c9243a'/%3E%3Cpath d='M28 0H56V18Q42 34 28 18Z' fill='%23fff1e4'/%3E%3C/svg%3E");
+  --torn: radial-gradient(circle at 50% 100%, #0000 5px, #000 5.6px) 50% 0/16px 100%;
+}

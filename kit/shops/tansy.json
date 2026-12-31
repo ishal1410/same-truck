@@ -1,0 +1,55 @@
+{
+  "id": "tansy",
+  "sample": true,
+  "name": "Tansy Corner Store",
+  "town": "Juniper Bend",
+  "address": "%TANSY%",
+  "look": "pumps",
+  "about": "One pump, one coffee pot, and whatever Juniper Bend ran out of this morning.",
+  "truckDays": [],
+  "usualOrder": "Snacks, soup, soda and paper goods. More of it in the weeks when school is open.",
+  "pickupTimes": "Between school runs. I drive the bus too, so I am gone early, and again when school lets out.",
+  "houseRules": [
+    "I come in an open pickup. If it snows, the paper goods need a wrap.",
+    "I lift my own cases, and yours if you ask.",
+    "I can't wait for a late truck. The school bus leaves on time.",
+    "Count it with me before I sign. I won't argue about it afterward."
+  ],
+  "neighbors": [
+    {
+      "name": "Bell & Daughters Market",
+      "town": "Bell Crossing",
+      "truckDays": [
+        "tue"
+      ],
+      "network": "%BELL%/bell_counter",
+      "miles": 12
+    },
+    {
+      "name": "Cottonwood Foods",
+      "town": "Cotton Draw",
+      "truckDays": [
+        "thu"
+      ],
+      "network": "%COTTONWOOD%/cottonwood_counter",
+      "miles": 47
+    },
+    {
+      "name": "Plum Hollow Grocery",
+      "town": "Plum Hollow",
+      "truckDays": [],
+      "network": "%PLUM%/plum_counter"
+    }
+  ],
+  "forecast": {
+    "place": "Hoxie, Kansas",
+    "latitude": 39.3581,
+    "longitude": -100.4391,
+    "timeZone": "America/Chicago"
+  },
+  "dock": "%DOCK%",
+  "ai": {
+    "address": "%AI%/v1",
+    "model": "%MODEL%"
+  }
+}

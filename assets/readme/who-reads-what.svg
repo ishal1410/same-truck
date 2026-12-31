@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="t d">
+<title id="t">Who reads your limits</title>
+<desc id="d">You type your limits in the form and seal them. The dock's program reads them when you seal and once more to work out the deal, keeps them locked in between and then deletes them. Each shop gets its own slip; the shop with the truck also gets the orders it must place. The AI agents work with house rules, forecasts and public facts, not with sealed limits.</desc>
+<style>
+text{font-family:Karla,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:22px;fill:#2a1230}
+.h{font-size:28px;font-weight:800}
+.w{fill:#fbf4f8}
+</style>
+<rect width="1200" height="520" rx="22" fill="#271c45"/>
+<!-- string of lamps from the form to the slip -->
+<path d="M392 192h34M776 192h34" fill="none" stroke="#ffe58a" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 16"/>
+
+<g id="form" transform="translate(48 48)">
+<rect width="336" height="288" rx="9" fill="#fff"/><path d="M0 9q0-9 9-9h318q9 0 9 9v11H0z" fill="#c9243a"/>
+<g transform="translate(108 38) scale(.55)"><path d="M10 72q0-6 8-6h184q8 0 8 6v88q0 8-8 8H18q-8 0-8-8z" fill="#d99a5f"/><path d="M12 165l76-46M208 165l-76-46" stroke="#b87643" stroke-width="3"/><path d="M10 72q0-6 8-6h184q8 0 8 6l-88 62q-12 8-24 0z" fill="#e8b27d" stroke="#b87643" stroke-width="3"/><circle cx="110" cy="128" r="25" fill="#c9243a"/><path d="M98 121h15v11H98zM115 124h6l4 5v3h-10z" fill="#fff"/></g>
+<text class="h" x="24" y="178">You seal a form</text><text x="24" y="212">Your cases, top cost, days</text><text x="24" y="240">and farthest drive.</text>
+</g>
+
+<g id="program" transform="translate(432 48)">
+<rect width="336" height="288" rx="9" fill="#ffe58a"/>
+<g transform="translate(142 40)" fill="none" stroke="#2a1230" stroke-width="8"><path d="M8 38V24a18 18 0 0 1 36 0v14"/><rect y="38" width="52" height="42" rx="6" fill="#2a1230"/></g>
+<text class="h" x="24" y="178">The dock's program</text><text x="24" y="212">Reads them twice, locks</text><text x="24" y="240">them in between, then</text><text x="24" y="268">deletes them.</text>
+</g>
+
+<g id="slip" transform="translate(816 48)">
+<rect width="336" height="288" rx="9" fill="#fff"/><path d="M0 9q0-9 9-9h318q9 0 9 9v11H0z" fill="#c9243a"/>
+<g transform="translate(108 44)" stroke-width="5" stroke-linecap="round"><path d="M0 14h54M0 38h38M0 62h62" stroke="#8a72a6"/><path d="M84 14h36M84 38h36M84 62h36" stroke="#2a1230"/></g>
+<text class="h" x="24" y="178">Each shop's own slip</text><text x="24" y="212">Day, fee and its own sums.</text><text x="24" y="240">The shop with the truck also</text><text x="24" y="268">gets the orders it must place.</text>
+</g>
+
+<g id="agents" transform="translate(48 376)">
+<rect width="1104" height="96" rx="9" fill="none" stroke="#8a72a6" stroke-width="3" stroke-dasharray="10 8"/>
+<text class="h w" x="28" y="58">The AI agents</text><text class="w" x="262" y="42">House rules, forecasts, public facts, and whatever is typed in the chat.</text><text class="w" x="262" y="72">Not the sealed limits: no action hands them over.</text>
+</g>
+</svg>

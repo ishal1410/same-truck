@@ -1,0 +1,159 @@
+/* A shop's page. Needs tokens.css and components.css. body[data-look] picks one of four shopfronts.
+   The scene is drawn in units of --u. Whatever is placed with var(--u) stays on its spot in the drawing at every width. */
+
+/* Until Lilita One arrives, Arial Black at the same width, so nothing below a sign jumps. */
+@font-face { font-family: "Lilita stand-in"; src: local("Arial Black"); size-adjust: 77%; }
+:root { --display: "Lilita One", "Lilita stand-in", system-ui, sans-serif; }
+
+main { overflow: clip; }
+.shop { --u: max(.8px, .0625vw); --cx: 800; display: flow-root; position: relative; min-height: calc(700 * var(--u)); overflow: clip; }
+.shop__scene { position: absolute; inset: 0; }
+.shop__scene svg { position: absolute; bottom: -1px; left: calc(50% - var(--cx) * var(--u)); width: calc(1600 * var(--u)); height: calc(700 * var(--u)); overflow: visible; }
+.shop > :not(.shop__scene) { position: relative; }
+.shop > .shop__tag { position: absolute; z-index: 2; top: 14px; left: 16px; }
+.shop__tag .tag { font-size: 1.125rem; }
+.shop h1 { font-size: clamp(2.25rem, 1.4rem + 3vw, 4.25rem); }
+.shop__sign p { font-size: var(--size-lead); }
+.shop__about { font-size: var(--size-lead); line-height: 1.4; text-wrap: pretty; }
+/* The lit sign that only a shop with a truck has */
+.shop__truck { width: fit-content; max-width: calc(100% - 24px); padding: 8px 20px 9px; border: 5px solid var(--ink); border-radius: var(--r-part); background: var(--lamp); box-shadow: 0 0 34px 6px rgb(255 206 92 / .55); font: 400 1.375rem/1.2 var(--display); text-align: center; }
+
+.rules, .trade, .weather, .foot { --side: max(5vw, 1rem, 50% - 560px); padding: var(--s5) var(--side); }
+/* Lines stay under 80 characters. */
+:is(.near li, .weather > p, .assistant > p, .foot p) { max-width: 33em; text-wrap: pretty; }
+.assistant > p { margin-inline: max(0px, 50% - 560px); }
+:is(.rules, .trade, .weather) h2 { margin-bottom: var(--s3); }
+.rules ul, .near, #questions, #forecast-days { padding: 0; list-style: none; }
+.rules li { text-wrap: pretty; }
+
+.trade dl { display: grid; gap: var(--s3) var(--s4); margin-block: 0; }
+@media (min-width: 680px) { .trade dl { grid-template-columns: repeat(3, 1fr); } }
+.trade dt { font-weight: 700; }
+.trade dd { margin: 4px 0 0; text-wrap: pretty; }
+.trade h3 { margin-top: var(--s4); }
+.near { display: grid; gap: 10px; margin-top: 12px; margin-bottom: var(--s3); }
+.near span { display: inline-block; }
+.near :is(a, b) { display: inline-block; padding-block: 3px; font-weight: 700; }
+
+#forecast-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 34rem)); gap: var(--s3); margin-block: var(--s3); }
+#forecast-days:empty { display: none; }
+#forecast-days li { padding: 18px 22px 20px; background: #fff; border-top: 8px solid var(--dusk); }
+.day__truck { font-weight: 700; }
+.day__sky { margin-top: 10px; font-size: var(--size-lead); }
+.day__more { color: var(--muted); }
+#forecast-status { margin-top: var(--s2); }
+#forecast-failed { max-width: 34rem; margin-top: var(--s3); }
+
+#questions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: var(--s2); }
+#questions .button { min-height: 48px; padding: 8px 16px; font-size: var(--size-small); text-align: left; }
+.foot { padding-block: var(--s4); background: var(--night); color: var(--snow); --focus: var(--lamp); }
+.foot a { white-space: nowrap; }
+
+/* the bank of snow in front, where the sign posts stand */
+:is([data-look="porch"], [data-look="pumps"]) .shop::after { content: ""; position: absolute; inset: auto 0 0; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 30' preserveAspectRatio='none'%3E%3Cpath fill='%23fbf4f8' d='M0 12Q300 0 700 9T1300 4T1600 10V30H0z'/%3E%3C/svg%3E") 0 0/100% 100%; }
+
+/* ---------- porch: a board on two posts in the snow, and notes taped to the door */
+[data-look="porch"] .shop { background: var(--night); padding: calc(120 * var(--u)) 0 0 max(5vw, calc(50% - 560px)); }
+[data-look="porch"] :is(.shop__sign, .shop__about) { width: min(31rem, 46vw); border: 5px solid var(--ink); background: var(--snow); }
+[data-look="porch"] .shop__sign { padding: 22px 28px 20px; border-radius: var(--r-part); }
+/* the board stands in front of its posts, with snow on top */
+[data-look="porch"] .shop__sign { isolation: isolate; }
+[data-look="porch"] .shop__sign::before { content: ""; position: absolute; inset: -17px -9px auto; height: 18px; border-radius: 9px 9px 0 0; background: var(--roof-snow); }
+[data-look="porch"] .shop__sign::after { content: ""; position: absolute; z-index: -1; inset: 100% 34px auto; height: 460px; border: solid var(--ink); border-width: 0 12px; }
+[data-look="porch"] .shop__about { z-index: 1; margin-top: 26px; padding: 14px 22px 16px; border-width: 4px; border-radius: var(--r-mark); }
+[data-look="porch"] .rules { background: #4d3969; color: var(--snow); }
+[data-look="porch"] .rules ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--s4) var(--s3); }
+[data-look="porch"] .rules li { position: relative; padding: 30px 20px 22px; background: #fffdf4; color: var(--ink); box-shadow: 0 5px 0 #37274f; }
+[data-look="porch"] .rules li::before { content: ""; position: absolute; top: -10px; left: calc(50% - 38px); width: 76px; height: 24px; background: rgb(246 197 180 / .92); transform: rotate(-3deg); }
+[data-look="porch"] .rules li:nth-child(odd) { transform: rotate(-1.2deg); }
+[data-look="porch"] .rules li:nth-child(even) { transform: translateY(10px) rotate(.9deg); }
+[data-look="porch"] .weather { background: var(--lilac); }
+
+/* ---------- pumps: a pole by the highway with one board for each word, and a letter board */
+[data-look="pumps"] .shop { background: #61427c; display: flex; flex-direction: column; align-items: center; padding: calc(56 * var(--u)) max(5vw, calc(50% - 560px)) calc(150 * var(--u)) calc(50% + 120 * var(--u)); }
+[data-look="pumps"] .shop__sign { display: flex; flex-direction: column; align-items: center; text-align: center; }
+[data-look="pumps"] .shop__sign::before { content: ""; position: absolute; inset: 10px auto auto calc(50% - 11px); width: 22px; height: 900px; background: #2b1d43; }
+[data-look="pumps"] h1 { position: relative; display: grid; justify-items: center; font-size: clamp(2.25rem, 1.2rem + 2.7vw, 3.75rem); }
+[data-look="pumps"] h1 span { padding: 4px 26px 8px; border: 5px solid var(--ink); border-radius: 999px; background: var(--snow); }
+[data-look="pumps"] h1 span + span { margin-top: -5px; border-radius: var(--r-part); }
+[data-look="pumps"] h1 span:last-child { padding-inline: 46px; }
+[data-look="pumps"] .shop__sign p { position: relative; margin-top: 12px; padding: 2px 16px 3px; background: var(--dusk); color: #fff; font-weight: 700; }
+[data-look="pumps"] .shop__about { max-width: 26rem; margin-top: 12px; }
+/* the letter board: rails with a line of letters on each */
+[data-look="pumps"] :is(.shop__about, .rules ul) { --rail: 2.5rem; padding: 0 20px; border: 5px solid var(--ink); border-radius: var(--r-mark); background: repeating-linear-gradient(#fff 0 calc(var(--rail) - 2px), var(--shade) calc(var(--rail) - 2px) var(--rail)); font: 800 1.25rem/2.5rem var(--text); }
+[data-look="pumps"] .rules { background: var(--rose); }
+[data-look="pumps"] .rules ul { --rail: 3.25rem; padding: 0; font-size: clamp(1.25rem, 1rem + .9vw, 1.625rem); line-height: 3.25rem; }
+/* a darker rail where the next rule starts */
+[data-look="pumps"] .rules li { padding-inline: 28px max(28px, 100% - 38em); }
+[data-look="pumps"] .rules li + li { box-shadow: 0 -2px var(--ink); }
+[data-look="pumps"] #forecast-days li { border: 5px solid var(--ink); border-radius: var(--r-board); }
+[data-look="pumps"] .weather { background: linear-gradient(var(--lilac), var(--snow)); }
+
+/* ---------- brick: the whole page front is the shop. Fascia, awning, a lit window, and a chalkboard on the sidewalk */
+[data-look="brick"] .shop { --brick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36'%3E%3Cpath d='M4 8h22M44 8h18M22 26h20M58 26h12' stroke='%23ab5a6c' stroke-width='5' opacity='.55'/%3E%3C/svg%3E"); min-height: 0; background: var(--brick), #8f4663; background-position: 0 200px; }
+[data-look="brick"] .shop__scene { inset: 0 0 auto; height: 200px; }
+[data-look="brick"] .shop__scene svg { height: calc(320 * var(--u)); bottom: 0; overflow: hidden; }
+[data-look="brick"] .shop__scene::after { content: ""; position: absolute; inset: auto 0 -10px; height: 26px; background: var(--roof-snow); }
+[data-look="brick"] .shop__truck { margin: 104px auto 0; font-size: clamp(1.375rem, 1rem + 1.6vw, 2.125rem); }
+/* the two legs that hold the lit sign on the roof */
+[data-look="brick"] .shop__truck::after { content: ""; position: absolute; z-index: -1; inset: 100% 22% auto; height: 44px; border: solid var(--ink); border-width: 0 7px; }
+[data-look="brick"] .shop__sign { width: min(1120px, 92vw); margin: 52px auto 0; padding: 20px 20px 22px; border: 6px solid #f1d3cf; border-radius: var(--r-mark); background: var(--red); box-shadow: inset 0 0 0 5px var(--red), inset 0 0 0 7px var(--lamp); color: #fff; text-align: center; }
+[data-look="brick"] h1 { font-size: clamp(2.125rem, .7rem + 5.4vw, 5.25rem); text-shadow: .05em .05em #6f1230; }
+/* The 2px that hang over keep the edge of the picture out of sight. It shows as a thin line on screens scaled to 125%. */
+[data-look="brick"] .shop__sign::after { content: ""; position: absolute; z-index: 1; inset: calc(100% + 18px) -22px auto; height: 52px; background: var(--awning) 0 0/72px calc(100% + 2px) round no-repeat; }
+[data-look="brick"] .shop__about { width: min(1120px, 92vw); margin: 40px auto 0; padding: 62px max(6%, 20px) 128px; border: 12px solid #6f1230; border-bottom-width: 40px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='86'%3E%3Cg%3E%3Cpath fill='%23c9243a' d='M10 34h26v44H10zM196 28h30v50h-30z'/%3E%3Cpath fill='%235b4a7d' d='M42 44h20v34H42zM232 42h22v36h-22z'/%3E%3Cpath fill='%23e07a5f' d='M68 26h22v52H68zM158 48h32v30h-32z'/%3E%3Cpath fill='%23fff4dc' d='M96 40h28v38H96zM258 34h16v44h-16z'/%3E%3Cpath fill='%23a8415c' d='M130 32h22v46h-22z'/%3E%3C/g%3E%3Cpath fill='%23b9702f' d='M0 78h280v6H0z'/%3E%3C/svg%3E") 50% calc(100% + 2px)/280px 86px repeat-x, linear-gradient(#fffbe0, #ffe58a); font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem); text-align: center; text-wrap: balance; }
+[data-look="brick"] .rules { padding-top: 0; background: linear-gradient(#8f4663 0 70px, #e3d6ee 70px 78px, var(--snow) 78px); }
+/* the chalkboard leans on the front */
+[data-look="brick"] .rules > * { max-width: 780px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 48px); background: #2b1d43; color: var(--snow); border: solid var(--kraft); }
+[data-look="brick"] .rules h2 { margin-bottom: 0; padding-block: 30px 8px; border-width: 12px 12px 0; text-align: center; }
+[data-look="brick"] .rules ul { margin-block: 0; padding-bottom: 32px; border-width: 0 12px 12px; }
+[data-look="brick"] .rules li { padding-block: 14px; }
+[data-look="brick"] .rules li + li { border-top: 3px dotted #a58fc0; }
+[data-look="brick"] .trade { padding-top: 0; text-align: center; }
+[data-look="brick"] .weather { text-align: center; }
+[data-look="brick"] :is(.near li, .weather > p, #forecast-failed) { margin-inline: auto; }
+[data-look="brick"] #forecast-failed { text-align: left; }
+[data-look="brick"] #forecast-days { justify-content: center; }
+[data-look="brick"] #forecast-days li { border-top: 14px solid var(--red); }
+[data-look="brick"] .weather { background: var(--rose); }
+
+/* ---------- barn: the name painted on the boards, truck day in the yard, and rules on cartons */
+[data-look="barn"] .shop { --sky: 0rem; padding: calc(700 * var(--u) + var(--sky)) max(5vw, calc(50% - 560px)) 0; background: var(--snow); }
+[data-look="barn"] .shop__scene { bottom: auto; height: calc(700 * var(--u) + var(--sky)); overflow: clip; }
+[data-look="barn"] .shop__sign { position: absolute; isolation: isolate; left: calc(50% + (890 - var(--cx)) * var(--u)); top: calc(188 * var(--u) + var(--sky)); width: calc(570 * var(--u)); color: #ffeed8; text-align: center; }
+/* The barn's boards go on behind the words. A name that needs more room then hides the door, and stays readable. */
+[data-look="barn"] .shop__sign::before { content: ""; position: absolute; z-index: -1; inset: calc(14 * var(--u)) 0 0; background: repeating-linear-gradient(90deg, transparent 0 calc(48.5 * var(--u)), #7d1329 calc(48.5 * var(--u)) calc(51.5 * var(--u)), transparent calc(51.5 * var(--u)) calc(60 * var(--u))), #9c1a30; }
+[data-look="barn"] .shop h1 { font-size: max(1.5rem, min(65, 1040 / var(--letters)) * var(--u)); line-height: 1; }
+[data-look="barn"] .shop__sign p { font-size: max(1rem, calc(24 * var(--u))); font-weight: 700; line-height: 1.2; }
+[data-look="barn"] .shop__truck { position: absolute; left: calc(50% + (1175 - var(--cx)) * var(--u)); top: calc(132 * var(--u) + var(--sky)); translate: -50% -100%; width: max-content; }
+[data-look="barn"] .shop__about { max-width: 44rem; padding-top: var(--s4); font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.75rem); text-wrap: balance; }
+[data-look="barn"] .rules ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 12px; }
+[data-look="barn"] .rules li { padding: 26px 24px 28px 74px; background: linear-gradient(90deg, #b87643 26px, transparent 26px), linear-gradient(90deg, transparent calc(50% - 26px), #f3cf96 calc(50% - 26px) calc(50% + 26px), transparent calc(50% + 26px)) 0 0/100% 14px no-repeat, var(--kraft); font-weight: 700; }
+[data-look="barn"] .trade { background: var(--lilac); }
+/* the shipping label */
+[data-look="barn"] .trade dl { padding: 22px 26px 24px; border: 4px solid var(--ink); background: #fff; }
+[data-look="barn"] #forecast-days li { border: 0; border-left: 26px solid #b87643; }
+
+/* Narrower than the drawing: keep the building in view. */
+@media (max-width: 1279px) {
+  [data-look="porch"] .shop { --cx: 900; }
+  [data-look="barn"] .shop { --cx: 1010; }
+}
+/* Phones: the building in the middle, the sign in front of it. */
+@media (max-width: 760px) {
+  .shop { --u: .52px; }
+  .shop > .shop__tag { top: 10px; left: 10px; }
+  [data-look="porch"] .shop { --cx: 1100; padding: 3.875rem 5vw calc(450 * var(--u)); }
+  [data-look="porch"] :is(.shop__sign, .shop__about) { width: auto; }
+  [data-look="porch"] .shop__sign::after { height: 60px; }
+  [data-look="pumps"] .shop { --cx: 500; padding: 3.625rem 5vw calc(410 * var(--u)); }
+  [data-look="pumps"] .shop__sign::before { height: calc(100% + 30px); }
+  [data-look="pumps"] .rules ul { --rail: 2.5rem; line-height: 2.5rem; }
+  [data-look="pumps"] .rules li { padding-inline: 18px; }
+  [data-look="brick"] .shop { --u: .7px; }
+  .shop > .shop__truck { padding-inline: 14px; font-size: 1.25rem; }
+  [data-look="brick"] .shop__truck { margin-top: 5.75rem; }
+  [data-look="barn"] .shop { --cx: 1175; --u: min(.68px, .172vw); --sky: 3.5rem; }
+  /* Only its bumper would show. */
+  [data-look="barn"] .scene-truck { display: none; }
+}

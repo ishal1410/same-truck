@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Truck: the parts</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="first-screen.css">
+<style>
+/* Only the sheet's own layout. */
+.sheet > section { padding: var(--s5) max(5vw, 1rem) var(--s6); }
+.sheet > section > * { max-width: 1120px; margin-inline: auto; }
+.sheet h1 { font-size: 3rem; color: var(--red); }
+.sheet h2 { margin-bottom: var(--s4); }
+.sheet h3.sub { margin-block: var(--s5) var(--s3); }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min, 18rem)), 1fr)); gap: var(--s4); align-items: start; }
+.even { align-items: stretch; }
+.wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.band-rose { background: var(--rose); }
+.band-lilac { background: var(--lilac); }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+<section>
+  <h1>The parts</h1>
+</section>
+
+<section class="street">
+  <h2>Shop cards, in their street</h2>
+  <div class="street__shops">
+    <article class="shop-card" data-truck>
+      <h3 class="shop-card__sign">Bell &amp; Daughters Market</h3><div class="shop-card__awning"></div>
+      <div class="shop-card__front"><span class="tag" style="align-self:start">Sample</span>
+        <dl class="facts"><div><dt>The truck stops here</dt><dd>Tuesday</dd></div><div><dt>Town</dt><dd>Bell Crossing</dd></div><div><dt>From you, one way</dt><dd>18 miles</dd></div><div><dt>Limits</dt><dd>Sealed</dd></div></dl>
+        <button class="button button--plain">See its site</button></div>
+    </article>
+    <article class="shop-card" data-truck>
+      <h3 class="shop-card__sign">Cottonwood Foods</h3><div class="shop-card__awning"></div>
+      <div class="shop-card__front"><span class="tag" style="align-self:start">Sample</span>
+        <dl class="facts"><div><dt>The truck stops here</dt><dd>Thursday</dd></div><div><dt>Town</dt><dd>Cotton Draw</dd></div><div><dt>From you, one way</dt><dd>22 miles</dd></div><div><dt>Limits</dt><dd>Sealed</dd></div></dl>
+        <button class="button button--plain">See its site</button></div>
+    </article>
+    <article class="shop-card">
+      <h3 class="shop-card__sign">Tansy Corner Store</h3><div class="shop-card__awning"></div>
+      <div class="shop-card__front"><span class="tag" style="align-self:start">Sample</span>
+        <dl class="facts"><div><dt>The truck</dt><dd>Does not stop here</dd></div><div><dt>Town</dt><dd>Juniper Bend</dd></div><div><dt>Nearest truck stop</dt><dd>12 miles</dd></div><div><dt>Limits</dt><dd>Not sealed yet</dd></div></dl>
+        <button class="button button--plain">See its site</button></div>
+    </article>
+  </div>
+</section>
+
+<section>
+  <h2>My limits, small shop</h2>
+  <form class="limits" onsubmit="return false">
+<div class="field"><label for="f-cases">Cases a week</label><p class="field__hint" id="f-cases-h">Shelf goods only, in a slow week, in one trip.</p><div class="field__box"><input id="f-cases" inputmode="numeric" value="14" aria-describedby="f-cases-h"><span>cases</span></div></div>
+<div class="field"><label for="f-order">What your order costs</label><p class="field__hint" id="f-order-h">Goods only, at wholesale.</p><div class="field__box"><span>$</span><input id="f-order" inputmode="decimal" value="420" aria-describedby="f-order-h"><span>a week</span></div></div>
+<div class="field"><label for="f-top">Your top cost</label><p class="field__hint" id="f-top-h">The fee plus your own drive, for each case.</p><div class="field__box"><span>$</span><input id="f-top" inputmode="decimal" value="4.00" aria-describedby="f-top-h"><span>a case</span></div></div>
+<div class="field"><label for="f-far">Farthest you will drive</label><p class="field__hint" id="f-far-h">One way.</p><div class="field__box"><input id="f-far" inputmode="numeric" value="30" aria-describedby="f-far-h"><span>miles</span></div></div>
+<fieldset class="picks"><legend>Days that work</legend><div><label><input type="checkbox" name="day"><span>Mon</span></label><label><input type="checkbox" name="day" checked><span>Tue</span></label><label><input type="checkbox" name="day"><span>Wed</span></label><label><input type="checkbox" name="day" checked><span>Thu</span></label><label><input type="checkbox" name="day"><span>Fri</span></label><label><input type="checkbox" name="day"><span>Sat</span></label></div></fieldset>
+<fieldset class="picks"><legend>Pick-up time</legend><div><label><input type="checkbox" name="window"><span>Morning</span></label><label><input type="checkbox" name="window" checked><span>Midday</span></label><label><input type="checkbox" name="window" checked><span>Afternoon</span></label></div></fieldset>
+<p class="limits__all limits__known">Your drive to Bell Crossing is $27.54 a week, $1.97 a case at 14 cases.</p>
+<p class="limits__all">The dock's program reads your limits twice: when you seal them, and when the deal is worked out. In between they are locked, and only the shops' links hold the key. Then they are deleted, but a locked copy can stay in Cloudflare's backup for 30 days.</p>
+<div class="limits__all"><button class="button">Seal my limits</button></div>
+  </form>
+</section>
+
+<section class="band-lilac">
+  <h2>My limits, where the truck stops</h2>
+  <form class="limits" onsubmit="return false">
+<div class="field"><label for="g-room">Room for other shops</label><div class="field__box"><input id="g-room" inputmode="numeric" value="100"><span>cases</span></div></div>
+<div class="field"><label for="g-fee">Your lowest fee</label><p class="field__hint" id="g-fee-h">What you want for taking in each case.</p><div class="field__box"><span>$</span><input id="g-fee" inputmode="decimal" value="one" aria-invalid="true" aria-describedby="g-fee-h g-fee-e"><span>a case</span></div><p class="field__error" id="g-fee-e">Enter dollars and cents, like 1.00.</p></div>
+<div class="field"><label for="g-bill">Largest bill you will carry</label><p class="field__hint" id="g-bill-h">The wholesaler bills you for the shared order.</p><div class="field__box"><span>$</span><input id="g-bill" inputmode="decimal" value="4000" aria-describedby="g-bill-h"><span>a week</span></div></div>
+<fieldset class="picks"><legend>Your truck day</legend><div><label><input type="checkbox" name="gday" checked><span>Tue</span></label></div></fieldset>
+<fieldset class="picks"><legend>Pick-up time</legend><div><label><input type="checkbox" name="gwindow"><span>Morning</span></label><label><input type="checkbox" name="gwindow" checked><span>Midday</span></label><label><input type="checkbox" name="gwindow" checked><span>Afternoon</span></label></div></fieldset>
+<p class="limits__all">The dock's program reads your limits twice: when you seal them, and when the deal is worked out. In between they are locked, and only the shops' links hold the key. Then they are deleted, but a locked copy can stay in Cloudflare's backup for 30 days.</p>
+<div class="limits__all"><button class="button">Seal my limits</button></div>
+  </form>
+</section>
+
+<section class="band-rose">
+  <h2>Sealed envelope</h2>
+  <div class="envelopes" id="envelopes"></div>
+</section>
+
+<section>
+  <h2>Links</h2>
+  <div class="row">
+    <div class="keep"><h3>Your private link</h3><p id="k-own-h">Keep it: it is the only way back in from another browser. Send it to nobody.</p>
+      <div class="field"><div class="field__box"><input id="k-own" readonly aria-label="Your private link" aria-describedby="k-own-h" value="https://same-truck.example/#ride=sample&amp;as=plum"></div></div>
+      <div class="wrap"><button class="button">Copy</button><button class="button button--plain">Share</button><span role="status"></span></div></div>
+    <div class="keep"><h3>Link for Tansy Corner Store</h3><p id="k-tansy-h">Pass it on. Whoever seals with it answers for that shop.</p>
+      <div class="field"><div class="field__box"><input id="k-tansy" readonly aria-label="Link for Tansy Corner Store" aria-describedby="k-tansy-h" value="https://same-truck.example/#ride=sample&amp;as=tansy"></div></div>
+      <div class="wrap"><button class="button">Copy</button><button class="button button--plain">Share</button><span role="status"></span></div></div>
+  </div>
+</section>
+
+<section class="band-lilac">
+  <h2>Status line, every outcome</h2>
+  <div class="row even">
+    <div class="route"><img src="art/ride-open.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li aria-current="step"><span>Sealing</span></li><li><span>Deal</span></li><li><span>Agreed</span></li></ol><p role="status">2 of 4 shops have sealed their limits.</p></div>
+    <div class="route"><img src="art/ride-deal.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-on aria-current="step"><span>Deal</span></li><li><span>Agreed</span></li></ol><p role="status">There is a deal. Everyone in it must say yes.</p></div>
+    <div class="route"><img src="art/ride-deal.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-on aria-current="step"><span>Deal</span></li><li><span>Agreed</span></li></ol><p role="status">There is a deal. The small shops answer first.</p></div>
+    <div class="route"><img src="art/ride-agreed.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-on><span>Deal</span></li><li data-on aria-current="step"><span>Agreed</span></li></ol><p role="status">Everyone said yes. The ride is on.</p></div>
+    <div class="route"><img src="art/ride-none.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-stop aria-current="step"><span>No deal</span></li><li><span>Agreed</span></li></ol><p role="status">No deal for your shop this time. Change one of these: cost or time.</p><button class="button">Try again</button></div>
+    <div class="route"><img src="art/ride-none.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-stop aria-current="step"><span>No deal</span></li><li><span>Agreed</span></li></ol><p role="status">No deal for your shop this time. All of these are in the way: cost and time.</p><button class="button">Try again</button></div>
+    <div class="route"><img src="art/ride-none.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-stop aria-current="step"><span>No deal</span></li><li><span>Agreed</span></li></ol><p role="status">Your own limits rule out every deal here. Change one of these: cost or time.</p><button class="button">Try again</button></div>
+    <div class="route"><img src="art/ride-none.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-stop aria-current="step"><span>No deal</span></li><li><span>Agreed</span></li></ol><p role="status">A deal with your shop fits, but the truck went with another one. More cases or a higher top cost can change that.</p><button class="button">Try again</button></div>
+    <div class="route"><img src="art/ride-off.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-on><span>Deal</span></li><li data-stop aria-current="step"><span>Canceled</span></li></ol><p role="status">A shop called it off.</p></div>
+    <div class="route"><img src="art/ride-off.svg" alt="" width="640" height="196"><ol><li data-on><span>Open</span></li><li data-on><span>Sealed</span></li><li data-on><span>Deal</span></li><li data-stop aria-current="step"><span>Closed</span></li></ol><p role="status">This ride closed before everyone answered.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Deal slip</h2>
+  <div class="row" style="--min:20rem">
+    <!-- A small shop decides. The dollars of its own order, and the rose note come from what was typed in this browser; leave them out when it was typed elsewhere -->
+    <article class="slip"><div class="slip__paper">
+      <header class="slip__head"><h3>Your deal</h3><span class="tag">Sample</span></header>
+      <p class="slip__when">Pick up Tuesday midday<span>at Bell &amp; Daughters Market</span></p>
+      <dl class="facts">
+        <div><dt>Your order</dt><dd>14 cases, $420</dd></div>
+        <div><dt>Weekly fee, $1.25 a case</dt><dd>$17.50</dd></div>
+        <div><dt>Drive, 36 miles round trip</dt><dd>$27.54</dd></div>
+        <div class="slip__sum"><dt>On top of your goods</dt><dd>$45.04</dd></div>
+        <div><dt>Also on this truck</dt><dd>Tansy Corner Store</dd></div>
+      </dl>
+      <ul class="lamps">
+        <li data-yes><span>Tansy Corner Store</span><b>Yes</b></li>
+        <li><span>You</span><b>Not yet</b></li>
+        <li><span>Bell &amp; Daughters Market</span><b>Last</b></li>
+      </ul>
+      <p class="slip__note">That is $10.96 a week less than your top cost of $4.00 a case. Below 11 cases a week, it is more.</p>
+      <dl class="slip__terms">
+        <div><dt>Goods</dt><dd>Shelf goods only. Broken or missing ones are claimed through Bell &amp; Daughters Market by whoever ordered them.</dd></div>
+        <div><dt>Money</dt><dd>You pay for your cases before the order goes in. The wholesaler bills Bell &amp; Daughters Market. If the bill is higher, each shop pays for its own cases.</dd></div>
+        <div><dt>Fee</dt><dd>It was drawn. It is not a middle or a fair price.</dd></div>
+        <div><dt>Calling off</dt><dd>Anyone may, before the order goes in. After that, each shop pays for what it ordered.</dd></div>
+        <div><dt>First</dt><dd>Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license.</dd></div>
+      </dl>
+      <p class="slip__again"><b>$45.04 a week</b> on top of goods</p>
+      <div class="slip__acts"><button class="button">Say yes</button><button class="button button--plain">Call it off</button></div>
+    </div></article>
+    <!-- The shop where the truck stops decides. The terms are written for it -->
+    <article class="slip"><div class="slip__paper">
+      <header class="slip__head"><h3>Your deal</h3><span class="tag">Sample</span></header>
+      <p class="slip__when">Tuesday midday<span>They pick up at your shop</span></p>
+      <dl class="facts">
+        <div><dt>Plum Hollow Grocery</dt><dd>14 cases, $420</dd></div>
+        <div><dt>Tansy Corner Store</dt><dd>24 cases, $840</dd></div>
+        <div><dt>One order, 38 cases</dt><dd>$1,260</dd></div>
+        <div><dt>Your fee</dt><dd>$1.25 a case</dd></div>
+        <div class="slip__sum"><dt>Paid to you weekly</dt><dd>$47.50</dd></div>
+      </dl>
+      <ul class="lamps">
+        <li data-yes><span>Plum Hollow Grocery</span><b>Yes</b></li>
+        <li data-yes><span>Tansy Corner Store</span><b>Yes</b></li>
+        <li><span>You</span><b>Not yet</b></li>
+      </ul>
+      <dl class="slip__terms">
+        <div><dt>Goods</dt><dd>Shelf goods only. Broken or missing ones are claimed through you by whoever ordered them.</dd></div>
+        <div><dt>Money</dt><dd>Each small shop pays for its cases before the order goes in. The wholesaler bills you. If the bill is higher, each shop pays for its own cases.</dd></div>
+        <div><dt>Fee</dt><dd>It was drawn. It is not a middle or a fair price.</dd></div>
+        <div><dt>Calling off</dt><dd>Anyone may, before the order goes in. After that, each shop pays for what it ordered.</dd></div>
+        <div><dt>First</dt><dd>Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license.</dd></div>
+      </dl>
+      <p class="slip__again"><b>$47.50 a week</b> for one order</p>
+      <div class="slip__acts"><button class="button">Say yes</button><button class="button button--plain">Call it off</button></div>
+    </div></article>
+<div class="row">
+    <!-- The shop where the truck stops, while a small shop has not answered: names only, no day and no numbers -->
+    <article class="slip"><div class="slip__paper">
+      <header class="slip__head"><h3>Your deal</h3><span class="tag">Sample</span></header>
+      <p class="slip__when">You answer last<span>The day, the orders and your fee show here once the small shops have said yes.</span></p>
+      <ul class="lamps">
+        <li><span>Plum Hollow Grocery</span><b>Not yet</b></li>
+        <li data-yes><span>Tansy Corner Store</span><b>Yes</b></li>
+        <li><span>You</span><b>Last</b></li>
+      </ul>
+      <div class="slip__acts"><button class="button" disabled>Say yes</button><button class="button button--plain">Call it off</button></div>
+    </div></article>
+    <!-- Everyone said yes. Calling off is now the red button -->
+    <article class="slip"><div class="slip__paper">
+      <header class="slip__head"><h3>Your deal</h3><span class="tag">Sample</span></header>
+      <p class="slip__when">Pick up Tuesday midday<span>at Bell &amp; Daughters Market</span></p>
+      <dl class="facts">
+        <div><dt>Your order</dt><dd>14 cases, $420</dd></div>
+        <div class="slip__sum"><dt>On top of your goods</dt><dd>$45.04</dd></div>
+      </dl>
+      <ul class="lamps">
+        <li data-yes><span>Plum Hollow Grocery, you</span><b>Yes</b></li>
+        <li data-yes><span>Tansy Corner Store</span><b>Yes</b></li>
+        <li data-yes><span>Bell &amp; Daughters Market</span><b>Yes</b></li>
+      </ul>
+      <p class="slip__stamp">Agreed</p>
+      <details><summary>What this deal says</summary><dl class="slip__terms">
+        <div><dt>Goods</dt><dd>Shelf goods only. Broken or missing ones are claimed through Bell &amp; Daughters Market by whoever ordered them.</dd></div>
+        <div><dt>Money</dt><dd>You pay for your cases before the order goes in. The wholesaler bills Bell &amp; Daughters Market. If the bill is higher, each shop pays for its own cases.</dd></div>
+        <div><dt>Fee</dt><dd>It was drawn. It is not a middle or a fair price.</dd></div>
+        <div><dt>Calling off</dt><dd>Anyone may, before the order goes in. After that, each shop pays for what it ordered.</dd></div>
+        <div><dt>First</dt><dd>Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license.</dd></div>
+      </dl></details>
+      <div class="slip__acts"><button class="button button--stop">Call it off</button></div>
+    </div></article>
+</div>  </div>
+</section>
+
+<section class="band-rose">
+  <h2>Buttons</h2>
+  <div class="wrap">
+    <button class="button">Seal my limits</button>
+    <button class="button button--plain">Not yet</button>
+    <button class="button button--stop">Call it off</button>
+    <button class="button" aria-busy="true">Sealing</button>
+    <button class="button" disabled>Say yes</button>
+  </div>
+  <h3 class="sub">Calling it off</h3>
+  <div><div class="field"><label for="f-why">Why call it off?</label><div class="field__box"><select id="f-why"><option>The cooler broke</option><option>The order changed</option><option>The road is shut</option><option>We are closed</option><option>Something else</option></select></div></div></div>
+  <div class="wrap" style="margin-top:16px"><button class="button button--stop">Call it off</button><button class="button button--plain">Keep the deal</button></div>
+</section>
+
+<section>
+  <h2>Town search</h2>
+  <div class="row">
+    <form class="search" role="search" onsubmit="return false"><label for="t-busy">Your town</label>
+      <div class="search__row"><input id="t-busy" value="Selden, Kansas"><button class="button" aria-busy="true">Looking</button></div></form>
+    <form class="search" role="search" onsubmit="return false"><label for="t-none">Your town</label>
+      <div class="search__row"><input id="t-none" value="Seldn" aria-invalid="true" aria-describedby="t-none-e"><button class="button">Find a neighbor</button></div><p class="field__error" id="t-none-e" role="alert">No town called Seldn. Check the spelling, or add the state.</p></form>
+    <form class="search" role="search" onsubmit="return false"><label for="t-many">Your town</label>
+      <div class="search__row"><input id="t-many" value="Selden"><button class="button">Find a neighbor</button></div><fieldset class="choices"><legend>Which Selden?</legend><button type="button" class="button button--plain">Selden, Kansas <small>185 people</small></button><button type="button" class="button button--plain">Selden, New York <small>No count</small></button></fieldset></form>
+  </div>
+</section>
+
+<section class="band-lilac">
+  <h2>Notices</h2>
+  <div class="row even">
+    <div class="notice notice--stop" role="alert"><p><b>The dock did not answer.</b>Your numbers are still in the form. Seal them again: sealing twice counts once.</p><button class="button">Seal my limits</button></div>
+    <div class="notice notice--stop" role="alert"><p><b>The dock did not answer.</b>Say yes again: saying it twice counts once.</p><button class="button">Say yes</button></div>
+    <div class="notice notice--stop" role="alert"><p><b>The store list did not load.</b>Check your connection, then look again.</p><button class="button">Look again</button></div>
+    <div class="notice"><p><b>No deal on the list can ever fit these limits.</b>In the way: cost. Change it before you seal.</p></div>
+    <div class="notice"><p><b>Fern Grocery in Corin would like to add its weekly order to your truck.</b>Whoever sent you this link can answer for every other shop here. Seal only if you know them.</p></div>
+    <div class="notice"><p><b>This deal may not last.</b>Some shops could all do better with another deal on the list.</p></div>
+    <div class="notice"><p><b>Rides open again at midnight UTC.</b>Today's free requests are used up. Nothing is lost, and the rest of this page still works.</p></div>
+    <div class="notice notice--empty"><p><b>No other grocery on the list within 40 miles.</b>Some small shops are not on it.</p><button class="button button--plain">Add a store</button></div>
+    <div class="notice notice--empty"><p><b>No rides in this browser yet.</b>The sample shops are quick to try.</p><button class="button button--plain">Try the sample shops</button></div>
+  </div>
+</section>
+
+</main>
+<script type="module">
+// One drawing, four states. Copy this markup; only data-state changes.
+const envelope = (state, who, words) => `<figure class="envelope" data-state="${state}">
+<svg viewBox="0 0 220 176" aria-hidden="true">
+<path d="M12 166h196l10 8H2z" fill="#2a1230" opacity=".16"/>
+<path class="env-outline" d="M10 74q0-8 8-8h184q8 0 8 8v86q0 8-8 8H18q-8 0-8-8zM12 69l90 62q8 6 16 0l90-62" fill="none" stroke="#5d4a70" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"/>
+<g class="env-back"><rect x="10" y="66" width="200" height="102" rx="8" fill="#8f5a35"/></g>
+<g class="env-raised"><path d="M10 72q0-5 5-7L100 7q10-6 20 0l85 58q5 2 5 7z" fill="#b87643"/></g>
+<g class="env-letter"><path d="M30 24h160v110H30z" fill="#fff"/><path d="M30 24h160v11H30z" fill="#c9243a"/><path d="M44 50h52M44 68h38M44 86h60" stroke="#8a72a6" stroke-width="5" stroke-linecap="round"/><path d="M124 50h50M124 68h50M124 86h50" stroke="#2a1230" stroke-width="5" stroke-linecap="round"/></g>
+<g class="env-front"><path d="M10 72l91 58q9 6 18 0l91-58v88q0 8-8 8H18q-8 0-8-8z" fill="#d99a5f"/><path d="M12 165l76-46M208 165l-76-46" stroke="#b87643" stroke-width="3" stroke-linecap="round"/></g>
+<g class="env-closed"><path d="M10 72q0-6 8-6h184q8 0 8 6l-88 62q-12 8-24 0z" fill="#e8b27d"/><path d="M10 72l88 62q12 8 24 0l88-62" fill="none" stroke="#b87643" stroke-width="3"/></g>
+<g class="env-bits" fill="#fff"><path d="M52 150l22-5 2 7-22 5zM92 156l20 3-1 7-20-3zM134 148l19-8 3 7-19 8zM74 136l15 8-3 6-15-8zM118 138l16 4-2 7-16-4z"/></g>
+<g class="env-wax"><path d="M110 103q9-3 15 4 10 1 11 11 5 8-1 16-2 10-12 11-8 7-17 1-10 1-14-8-8-6-4-15-1-10 8-14 5-7 14-6z" fill="#c9243a"/><path d="M110 109a18 18 0 1 1-.1 0z" fill="none" stroke="#9c1a30" stroke-width="3"/><path d="M98 121h15v11H98zM115 124h6l4 5v3h-10z" fill="#fff"/><circle cx="103" cy="134" r="3" fill="#fff"/><circle cx="118" cy="134" r="3" fill="#fff"/></g>
+</svg><figcaption><b>${who}</b>${words}</figcaption></figure>`
+document.querySelector('#envelopes').innerHTML = [
+  ['waiting', 'Tansy Corner Store', 'Not sealed yet'],
+  ['open', 'You', 'Writing limits'],
+  ['sealed', 'You', 'Sealed and locked. The dock\'s program opens it to work out the deal.'],
+  ['gone', 'You', 'Opened, then deleted. A locked copy can stay in Cloudflare\'s backup for 30 days.'],
+].map(a => envelope(...a)).join('')
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+/* The dock's window for the chat of another site. It loads after the page's own styles and hides what a small window does not need. */
+
+html { scroll-padding-top: 6rem; }
+
+/* Who asked, and how long the window stays: one lamp goes out every 15 seconds. */
+.window__who, .window__bar { --focus: var(--lamp); padding-inline: max(5vw, 1rem); background: var(--night); color: var(--snow); }
+.window__who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-top: 14px; }
+.window__who h1 { font-size: var(--size-2); color: var(--snow); }
+.window__who p { flex: 1 1 100%; font-size: var(--size-small); line-height: 1.4; }
+.window__bar { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding-block: 10px 12px; }
+.window__bar p { flex: 1 1 9rem; font-size: var(--size-small); line-height: 1.3; }
+.window__bar .button { min-height: 44px; padding: 6px 12px; font-size: var(--size-small); }
+.window__bar .button:disabled { color: var(--snow); }
+.window__bulbs {
+  display: block; width: 160px; height: 20px; margin-left: -4px;
+  background: linear-gradient(90deg, transparent calc(var(--lit) * 16px), var(--night) 0), radial-gradient(circle, #fff3bd 3.5px, rgb(255 214 107 / .45) 4.5px, transparent 8px) 0 0/16px 20px;
+  -webkit-mask: radial-gradient(circle, #000 8px, transparent 8.5px) 0 0/16px 20px;
+  mask: radial-gradient(circle, #000 8px, transparent 8.5px) 0 0/16px 20px;
+}
+.window__bar .window__soon { flex: 1 1 100%; color: var(--lamp); font-weight: 700; }
+.window__soon:empty { display: none; }
+
+.window > :not(#ride, .window__says, .window__on),
+.window :is(.street, #leave, #look, #pass, #ride-more, #ride-record, #sides, #work > .button) { display: none; }
+.window .ride__head { padding-block: var(--s3) 0; }
+.window__on { display: block; width: max-content; margin: calc(var(--s4) * -1) auto var(--s4); padding-block: 10px; }
+.window__link { display: grid; gap: var(--s3); }
+
+@media (max-width: 859px) {
+  /* The form first: its owner has little time. Afterwards how it went, then the slip. */
+  .window #ride-app[data-stage] .ride { grid-template: "status" "work" "keep" "envelope" / minmax(0, 1fr); }
+  .window #ride-app[data-stage=form] .ride { grid-template: "work" "envelope" "status" / minmax(0, 1fr); }
+  .window .route img { height: 7rem; object-fit: cover; object-position: 50% 80%; }
+}

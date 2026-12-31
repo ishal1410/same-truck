@@ -1,0 +1,81 @@
+{
+  "brand": "Same Truck",
+  "networks": [
+    {
+      "name": "same_truck",
+      "front_man": "dock_clerk",
+      "hocon": "./same_truck.network.json",
+      "description": "The clerk at Same Truck helps a shop too small for the grocery truck add its order to a neighbor's.",
+      "tags": ["agentified-website"],
+      "sample_queries": [
+        "What would clash if Plum Hollow Grocery picked up its order at Bell & Daughters Market?",
+        "Who lifts the cases at Bell & Daughters Market, and who at Cottonwood Foods?",
+        "Which stores near Selden, Kansas could take in my order?",
+        "Start a sample ride as Plum Hollow Grocery.",
+        "What would be a fair fee?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "%AI%/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": ["%PLUM%", "%TANSY%", "%BELL%", "%COTTONWOOD%"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Asks only the sites in allowed_peers, each after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "same_truck",
+    "front_man": "dock_clerk",
+    "available": false,
+    "reason": "The agents run in the visitor's browser. There is no public MCP address."
+  },
+  "theme": {
+    "primary": "#9c1a30"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "same_truck",
+        "front_man": "dock_clerk",
+        "aliases": ["same_truck", "dock_clerk"],
+        "url": "same_truck"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "find_neighbors",
+      "work_out_cost",
+      "get_ride",
+      "get_letter",
+      "start_ride",
+      "seal_limits",
+      "approve_deal",
+      "cancel_ride",
+      "get_my_ride",
+      "open_ride_window"
+    ]
+  }
+}

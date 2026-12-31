@@ -1,0 +1,69 @@
+Same Truck
+
+Our own code, texts and pictures are under the Apache License 2.0 (see LICENSE).
+This file lists what is not ours.
+
+
+1. The agent kit of the Open Agentic Web Challenge
+
+   Source:   https://github.com/cognizant-ai-labs/agentic-web, commit a5efcf5,
+             folder skills/agentify-website
+   License:  Apache License 2.0 (vendor/agentify-website/LICENSE)
+
+   Copied unchanged into vendor/agentify-website: the browser runtime, the build
+   scripts and the templates. The build puts the runtime into every site. Its file
+   runtime/generated/agent-runner.bundle.js holds third-party libraries that the kit's
+   authors bundled; we did not list them one by one.
+
+   Started from the kit's templates and changed by us:
+     kit/template/site.js, sites/dock/public/site.js
+     kit/template/network.hocon, sites/dock/public/same_truck.hocon
+     sites/dock/public/agent-manifest.json
+     the assistant's section in kit/template/index.html, sites/dock/public/index.html
+     and design/chat.html, and its styles in design/chat.css
+     sites/dock/agent-tests/agentified.test.mjs
+
+
+2. Fonts
+
+   Karla (design/fonts/karla.woff2)
+     Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)
+     SIL Open Font License 1.1, design/fonts/karla-OFL.txt
+
+   Lilita One (design/fonts/lilita-one.woff2)
+     Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz),
+     with Reserved Font Name Lilita
+     SIL Open Font License 1.1, design/fonts/lilita-one-OFL.txt
+
+
+3. Public data
+
+   The files in sites/dock/public/data and data/counts.json are worked out from three
+   public US government sources, read on December 27, 2026. We found no license on any
+   of the three. data/README.md quotes the terms we found and says how the files are made.
+
+   Stores that accept SNAP food benefits, US Department of Agriculture
+     https://services1.arcgis.com/RLQu0rK7h4kbsBq5/arcgis/rest/services/snap_retailer_location_data/FeatureServer/0
+   Subcounty Resident Population Estimates: April 1, 2020 to July 1, 2025
+   (SUB-EST2025), US Census Bureau, May 2026
+     https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/cities/totals/sub-est2025.csv
+   2026 Gazetteer Files: Places, US Census Bureau
+     https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_place_national.zip
+
+   The shop sites read the forecast live from the US National Weather Service
+   (https://api.weather.gov).
+
+   None of these agencies endorses Same Truck. The stores on the map are names on a
+   public list. None of them has joined.
+
+
+4. An algorithm
+
+   The draw in engine/deal.mjs uses the sfc32 number generator by Chris Doty-Humphrey
+   (PractRand). The code is written for this project.
+
+
+4. Participation badge
+
+   sites/dock/public/challenge-badge.svg comes from the badge page of the Open Agentic Web
+   Challenge, https://worldwideagenticweb.org/badge/, which offers it to entrants for their sites.

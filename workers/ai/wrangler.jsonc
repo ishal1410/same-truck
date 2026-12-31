@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "same-truck-ai",
+  "main": "index.mjs",
+  "compatibility_date": "2026-12-17",
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Allowance"] }],
+  // The live address of every site, separated by spaces. Empty means nobody is allowed.
+  "vars": { "ALLOWED_ORIGINS": "" }
+}

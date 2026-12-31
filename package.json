@@ -1,0 +1,14 @@
+{
+  "name": "same-truck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small-town shops add their grocery orders to a neighbor's truck. An entry for the Open Agentic Web Challenge.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.2"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

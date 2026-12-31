@@ -1,0 +1,47 @@
+/* Same Truck: every colour, size and curve the sites use. Load this first. */
+
+@font-face { font-family: "Lilita One"; src: url("fonts/lilita-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Karla; src: url("fonts/karla.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* The approved six */
+  --ink: #2a1230;    /* words, outlines */
+  --snow: #fbf4f8;   /* page, paper */
+  --dusk: #5b4a7d;   /* quiet surfaces, shops with no light on */
+  --rose: #f6c5b4;   /* warm bands, gentle notes */
+  --red: #c9243a;    /* the name, stripes, wax. White on it is 5.5:1 */
+  --lamp: #ffe58a;   /* only where a light is on: the main action, a yes, the lit shop */
+
+  /* Shades of the six */
+  --night: #261b45;
+  --lilac: #e9deF0;  /* snow in shade */
+  --shade: #cdbbdf;  /* edges on snow; never for text */
+  --edge: #8a72a6;   /* field borders: 3:1 on snow */
+  --muted: #5d4a70;  /* quiet words on snow or lilac */
+  --red-deep: #9c1a30;
+  --lamp-deep: #f7b955;
+  --kraft: #d99a5f;  /* boxes and envelopes */
+
+  /* Type */
+  --display: "Lilita One", "Arial Black", system-ui, sans-serif;
+  --text: Karla, system-ui, sans-serif;
+  --size-name: clamp(3.25rem, 2.2rem + 4.4vw, 4.875rem);
+  --size-1: clamp(1.75rem, 1.5rem + 1.2vw, 2.375rem);
+  --size-2: 1.5rem;
+  --size-lead: clamp(1.1875rem, 1.1rem + .4vw, 1.375rem);
+  --size-body: 1.125rem;
+  --size-small: 1rem;
+
+  /* Space: one step is 8px */
+  --s1: .5rem; --s2: 1rem; --s3: 1.5rem; --s4: 2rem; --s5: 3rem; --s6: 4rem;
+
+  /* Corners get smaller as you go in: board, then what sits on it, then marks */
+  --r-board: 14px; --r-part: 9px; --r-mark: 4px;
+
+  /* Movement: heavy things roll to a stop, light things snap on */
+  --roll: cubic-bezier(.16, .84, .3, 1);
+  --press: cubic-bezier(.3, .7, .2, 1.4);
+  --quick: .18s;
+}

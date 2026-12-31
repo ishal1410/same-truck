@@ -1,0 +1,107 @@
+/* The dock's first screen: the dusk scene behind, the truck in front, the search painted on its side. */
+
+.first {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(13rem, 1fr) auto;
+  min-height: min(100svh, 860px);
+  overflow: clip;
+  background: var(--night);
+}
+
+/* The scene hangs from the truck's roof line (y 470 in the drawing), so the shops stay just above the
+   roof however tall the words make the truck. --w is its width: as large as the drawing, but never so
+   large that the sign "The truck stops here" is cut at the top (cqh) or at the sides (vw). */
+.first__view { position: relative; container-type: size; }
+.first__view .scene { --w: min(2400px, 201vw, 970cqh); position: absolute; left: calc(50% - var(--w) / 2); bottom: calc(var(--w) * -.1717); width: var(--w); height: calc(var(--w) * .375); }
+.first__tag { position: absolute; top: 12px; left: 16px; }
+.first__view :is(.scene-truck, .scene-road) { display: none; }
+.first__ground { position: absolute; inset: auto 0 0; height: 146px; width: 100%; }
+
+.truck { position: relative; display: flex; align-items: flex-end; margin-left: max(1.5rem, calc(50% - 588px)); padding-bottom: 44px; }
+.truck__box {
+  position: relative; flex: none; width: 736px; margin-bottom: 46px;
+  border-bottom: 10px solid var(--ink);
+  background:
+    linear-gradient(90deg, #ddcde6 14px, #cdbbdf 14px 17px, transparent 17px calc(100% - 9px), #ddcde6 calc(100% - 9px)),
+    repeating-linear-gradient(90deg, transparent 0 117px, #f1e5f2 117px 119px) var(--snow);
+}
+/* roof rail with its marker lamps, then the snow lying on it */
+.truck__box::before {
+  content: ""; position: absolute; inset: -13px 0 auto; height: 13px;
+  background: radial-gradient(5px 3.5px at 50% 50%, #ffd36b 96%, transparent) 0 0/92px 100%, #b9a4cf;
+}
+.truck__box::after {
+  content: ""; position: absolute; inset: -25px -5px auto; height: 19px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 740 19' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q2 1 22 3Q120-2 230 3T470 2T716 3Q738 1 740 12Q728 21 706 13Q680 9 640 14T560 12Q520 20 486 13T400 13Q360 9 322 15T236 12Q200 21 166 13T90 13Q60 8 34 14T0 12Z' fill='%23fbf4f8'/%3E%3C/svg%3E") 0 0/100% 100%;
+}
+.truck__words { padding: 12px 46px 16px 50px; }
+.truck__skirt { height: 32px; background: repeating-linear-gradient(90deg, var(--red) 0 22px, #fff 22px 36px) 17px 100%/calc(100% - 26px) 5px no-repeat, #cdbbdf; }
+.truck__axles { position: absolute; left: 34px; bottom: 44px; width: 250px; height: 100px; overflow: visible; }
+.truck__cab { flex: none; width: 258px; height: 307px; margin-left: 6px; overflow: visible; }
+
+.name { margin: 0; font: 400 5.25rem/1 var(--display); color: var(--red); text-shadow: 2px 2px var(--snow), 4px 4px var(--ink); }
+.lead { margin: 8px 0 0; font-size: 1.25rem; line-height: 1.35; text-wrap: balance; }
+.how { margin-top: 4px; font-size: 1.0625rem; line-height: 1.35; color: var(--muted); text-wrap: balance; }
+
+.search { margin-top: 12px; }
+.search label { display: block; margin-bottom: 6px; font-weight: 700; }
+.search__row { display: flex; }
+.search input { flex: 1; min-width: 0; min-height: 58px; padding: 8px 16px; border: 2.5px solid var(--ink); border-right: 0; border-radius: var(--r-part) 0 0 var(--r-part); background: #fff; color: inherit; font: inherit; }
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.search input:focus-visible { z-index: 1; }
+.search .field__error { margin-top: 8px; }
+.search__row .button { border-width: 2.5px; border-radius: 0 var(--r-part) var(--r-part) 0; }
+
+.stripe { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 8px 46px 8px 50px; background: var(--red); color: #fff; font-weight: 700; font-size: 1.1875rem; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+.stripe svg { flex: none; }
+.truck__rear { display: none; }
+
+/* Narrower: the shops move together into one street. */
+@media (max-width: 1079px) {
+  .first__view .scene { --w: min(1920px, 369vw, 640cqh); bottom: calc(var(--w) * -.16); }
+  .truck { margin-left: 1rem; }
+  .truck__box { width: min(736px, 100vw - 16rem); }
+  .truck__cab { width: 206px; height: 246px; }
+  .name { font-size: min(5.25rem, (100vw - 22.5rem) / 4.95); }
+  .stripe svg { display: none; }
+}
+
+/* Phones follow the truck: this is its back door. */
+@media (max-width: 679px) {
+  .truck { display: block; margin: 0 .75rem; padding-bottom: 26px; }
+  .truck__box { width: auto; margin: 0; border: 0; background: linear-gradient(90deg, #ddcde6 9px, transparent 9px calc(100% - 9px), #ddcde6 calc(100% - 9px)), repeating-linear-gradient(transparent 0 69px, #efe2f0 69px 71px) var(--snow); }
+  .truck__box::before { background-size: 33.33% 100%; }
+  .truck__words { padding: 18px 26px 22px; }
+  .truck__rear { display: block; width: 100%; height: auto; }
+  :is(.truck__cab, .truck__axles, .truck__skirt) { display: none; }
+  .name { font-size: min(3.75rem, (100vw - 4.75rem) / 4.95); text-shadow: 1.5px 1.5px var(--snow), 3px 3px var(--ink); }
+  .lead { font-size: 1.125rem; }
+  .search__row { display: grid; gap: 10px; }
+  .search input { border-right: 2.5px solid; border-radius: var(--r-part); }
+  .search__row .button { min-height: 58px; border-radius: var(--r-part); }
+  .stripe { padding: 8px 26px; }
+}
+
+/* A phone on its side: the sign and the town box both fit above the fold. */
+@media (min-width: 600px) and (max-height: 480px) {
+  .first { grid-template-rows: minmax(11rem, 1fr) auto; }
+  .first__tag { top: 8px; }
+  .truck__words { padding: 4px 28px 14px; }
+  .name { font-size: 2.5rem; }
+  .lead { margin-top: 2px; font-size: 1.0625rem; }
+  .how { margin-top: 0; font-size: 1rem; }
+  .search { margin-top: 4px; }
+  .search label { margin-bottom: 2px; }
+  .search input { min-height: 48px; }
+  .stripe { padding-inline: 28px; }
+}
+
+/* The opening. The truck rolls in, brakes, and its nose dips once. */
+@media (prefers-reduced-motion: no-preference) {
+  .arrive .truck { animation: truck-in 1.6s var(--roll) both; }
+  .arrive :is(.truck__box, .truck__cab) { animation: brake .55s 1.15s ease-out both; }
+}
+@keyframes truck-in { from { transform: translateX(-1200px); } }
+@keyframes brake { 40% { transform: translateY(3px) rotate(.35deg); } }
+@media (max-width: 679px) { @keyframes truck-in { from { transform: translateY(55vh) scale(1.35); } } }

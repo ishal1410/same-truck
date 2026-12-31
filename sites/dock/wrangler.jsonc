@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "same-truck",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-17",
+  // Page files are served straight from ./public, with ./public/_headers. Only /api/* runs worker.mjs first.
+  // Missing pages get the nearest 404.html, so ./public needs one.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
+  "durable_objects": { "bindings": [{ "name": "RIDES", "class_name": "Ride" }] },
+  // SQLite storage is the only kind the free plan has.
+  "exports": { "Ride": { "type": "durable-object", "storage": "sqlite" } },
+  // 120 calls a minute per address, counted separately in every Cloudflare location. The id only has to be unique in the account.
+  "ratelimits": [{ "name": "CALLS", "namespace_id": "8801", "simple": { "limit": 120, "period": 60 } }],
+  // JSON with the limits of all four sample shops. A deploy fails until this secret exists.
+  "secrets": { "required": ["SAMPLE_LIMITS"] },
+  // Nothing about a ride belongs in a log.
+  "observability": { "enabled": false }
+}

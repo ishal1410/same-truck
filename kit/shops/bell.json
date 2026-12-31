@@ -1,0 +1,55 @@
+{
+  "id": "bell",
+  "sample": true,
+  "name": "Bell & Daughters Market",
+  "town": "Bell Crossing",
+  "address": "%BELL%",
+  "look": "brick",
+  "about": "My daughters and I run it. When the truck backs in, half of Bell Crossing finds a reason to stop by.",
+  "truckDays": [
+    "tue"
+  ],
+  "usualOrder": "Groceries for the whole town, off the truck every week.",
+  "pickupTimes": "From the time the truck is unloaded until we close at five.",
+  "houseRules": [
+    "Your cases wait by the back door. You carry them out yourself until half past three. Then my girls are home from school, and they help.",
+    "On the first Tuesday of the month the back door closes at two in the afternoon, because we count stock.",
+    "Bring your own boxes. We burn ours in the stove.",
+    "Knock hard. The bell on the back door has never worked."
+  ],
+  "neighbors": [
+    {
+      "name": "Tansy Corner Store",
+      "town": "Juniper Bend",
+      "truckDays": [],
+      "network": "%TANSY%/tansy_counter",
+      "miles": 12
+    },
+    {
+      "name": "Plum Hollow Grocery",
+      "town": "Plum Hollow",
+      "truckDays": [],
+      "network": "%PLUM%/plum_counter",
+      "miles": 18
+    },
+    {
+      "name": "Cottonwood Foods",
+      "town": "Cotton Draw",
+      "truckDays": [
+        "thu"
+      ],
+      "network": "%COTTONWOOD%/cottonwood_counter"
+    }
+  ],
+  "forecast": {
+    "place": "Hoxie, Kansas",
+    "latitude": 39.3581,
+    "longitude": -100.4391,
+    "timeZone": "America/Chicago"
+  },
+  "dock": "%DOCK%",
+  "ai": {
+    "address": "%AI%/v1",
+    "model": "%MODEL%"
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "note": "Made-up shops and prices. This shows how the rules behave, not what a real shop would save.",
+  "seed": 20270111,
+  "weeks": 10000,
+  "inputs": {
+    "orderDollars": [
+      500,
+      3500
+    ],
+    "dollarsPerCase": [
+      20,
+      40
+    ],
+    "maxCostCents": [
+      150,
+      600
+    ],
+    "minFeeCents": [
+      50,
+      250
+    ],
+    "miles": [
+      8,
+      35
+    ],
+    "maxMiles": [
+      15,
+      50
+    ],
+    "roomCases": [
+      60,
+      300
+    ],
+    "maxBillDollars": [
+      1500,
+      8000
+    ],
+    "secondTruckDay": 0.25,
+    "freeDay": 0.7,
+    "freeWindow": 0.6,
+    "driveCentsPerMile": 76.5,
+    "shopsWithATruck": 2,
+    "smallShops": 2
+  },
+  "endings": {
+    "nothingFits": {
+      "weeks": 3981,
+      "share": 0.3981
+    },
+    "oneDeal": {
+      "weeks": 5280,
+      "share": 0.528
+    },
+    "twoDeals": {
+      "weeks": 739,
+      "share": 0.0739
+    },
+    "madeButNotLasting": {
+      "weeks": 0,
+      "share": 0
+    }
+  },
+  "smallShops": {
+    "riding": {
+      "shops": 7421,
+      "share": 0.371
+    },
+    "weeksWithRiders": {
+      "none": 3981,
+      "one": 4617,
+      "two": 1402
+    },
+    "withoutADeal": {
+      "shops": 12579,
+      "reasons": {
+        "otherDeal": {
+          "shops": 567,
+          "share": 0.0451
+        },
+        "itsOwnLimits": {
+          "shops": 4477,
+          "share": 0.3559,
+          "changingOneIsEnough": {
+            "shops": 4232,
+            "naming": {
+              "cost": 185,
+              "time": 2328,
+              "room": 0,
+              "bill": 0,
+              "distance": 2409
+            }
+          },
+          "allMustChange": {
+            "shops": 245,
+            "naming": {
+              "cost": 67,
+              "time": 199,
+              "room": 0,
+              "bill": 0,
+              "distance": 229
+            }
+          }
+        },
+        "allLimitsTogether": {
+          "shops": 7535,
+          "share": 0.599,
+          "changingOneIsEnough": {
+            "shops": 6509,
+            "naming": {
+              "cost": 1380,
+              "time": 4620,
+              "room": 595,
+              "bill": 767,
+              "distance": 498
+            }
+          },
+          "allMustChange": {
+            "shops": 1026,
+            "naming": {
+              "cost": 618,
+              "time": 878,
+              "room": 245,
+              "bill": 254,
+              "distance": 107
+            }
+          }
+        }
+      }
+    }
+  },
+  "gainInDeals": {
+    "shareToSmallShops": 0.5744,
+    "shareToShopsWithATruck": 0.4256,
+    "medianCentsPerWeek": {
+      "smallShop": 5455,
+      "shopWithATruck": 3965
+    }
+  },
+  "drawnFee": {
+    "scale": "0 is the lowest listed fee that everyone in the deal would accept, 1 is the highest.",
+    "deals": 6361,
+    "mean": 0.4613,
+    "dealsWithOnlyOnePossibleFee": 397
+  },
+  "leak": {
+    "method": "The nosy party knows every limit of every shop except one money limit, in 5-cent steps. In repeated rides everyone else seals the same limits again. One person playing all the others has two trucks against a real small shop, or four small shops against a real truck. A cleverer person could learn more.",
+    "notMeasured": "Hours. Three made-up small shops, each free in one part of the day, can read from their reasons which parts of the day suit a truck.",
+    "sample": "Weeks in which this small shop and this shop with a truck fit on everything but the fee.",
+    "weeks": 100,
+    "lowestFeeOfTheShopWithATruck": {
+      "rangeBeforeCents": 200,
+      "ourRule": {
+        "oneResult": {
+          "cases": 100,
+          "foundExactly": 0.02,
+          "medianRangeLeftCents": 125
+        },
+        "afterRepeatedRides": {
+          "2": {
+            "cases": 100,
+            "foundExactly": 0.03,
+            "medianRangeLeftCents": 70
+          },
+          "4": {
+            "cases": 100,
+            "foundExactly": 0.04,
+            "medianRangeLeftCents": 20
+          }
+        },
+        "onePersonPlayingAllTheOthersInOneRide": {
+          "cases": 100,
+          "foundExactly": 0.03,
+          "medianRangeLeftCents": 25
+        }
+      },
+      "splitTheDifference": {
+        "oneResult": {
+          "cases": 100,
+          "foundExactly": 0.77,
+          "medianRangeLeftCents": 0
+        },
+        "afterRepeatedRides": {
+          "2": {
+            "cases": 100,
+            "foundExactly": 0.88,
+            "medianRangeLeftCents": 0
+          },
+          "4": {
+            "cases": 100,
+            "foundExactly": 0.98,
+            "medianRangeLeftCents": 0
+          }
+        },
+        "onePersonPlayingAllTheOthersInOneRide": {
+          "cases": 100,
+          "foundExactly": 1,
+          "medianRangeLeftCents": 0
+        }
+      }
+    },
+    "topCostOfTheSmallShop": {
+      "rangeBeforeCents": 450,
+      "ourRule": {
+        "oneResult": {
+          "cases": 100,
+          "foundExactly": 0,
+          "medianRangeLeftCents": 280
+        },
+        "afterRepeatedRides": {
+          "2": {
+            "cases": 100,
+            "foundExactly": 0,
+            "medianRangeLeftCents": 130
+          },
+          "4": {
+            "cases": 100,
+            "foundExactly": 0,
+            "medianRangeLeftCents": 45
+          }
+        },
+        "onePersonPlayingAllTheOthersInOneRide": {
+          "cases": 100,
+          "foundExactly": 0,
+          "medianRangeLeftCents": 145
+        }
+      },
+      "splitTheDifference": {
+        "oneResult": {
+          "cases": 100,
+          "foundExactly": 0.77,
+          "medianRangeLeftCents": 0
+        },
+        "afterRepeatedRides": {
+          "2": {
+            "cases": 100,
+            "foundExactly": 0.86,
+            "medianRangeLeftCents": 0
+          },
+          "4": {
+            "cases": 100,
+            "foundExactly": 0.98,
+            "medianRangeLeftCents": 0
+          }
+        },
+        "onePersonPlayingAllTheOthersInOneRide": {
+          "cases": 100,
+          "foundExactly": 1,
+          "medianRangeLeftCents": 0
+        }
+      }
+    }
+  }
+}

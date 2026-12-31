@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}}, {{TOWN}}</title>
+<meta name="description" content="{{ABOUT}}">
+<link rel="canonical" href="{{ADDRESS}}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c9243a' d='M2 12h28v18H2z'/%3E%3Cpath fill='%23ffe58a' d='M6 16h8v9H6zM18 16h8v14h-8z'/%3E%3Cpath fill='%23fbf4f8' d='M1 12q0-9 8-9h14q8 0 8 9z'/%3E%3C/svg%3E">
+<link rel="preload" href="look/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="look/fonts/karla.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="look/tokens.css">
+<link rel="stylesheet" href="look/components.css">
+<link rel="stylesheet" href="look/chat.css">
+<link rel="stylesheet" href="shop.css">
+<script type="module" src="js/page.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body data-look="{{LOOK}}">
+<main>
+  <header class="shop">
+    <div class="shop__scene">{{SCENE}}</div>
+{{?SAMPLE}}
+    <p class="shop__tag"><span class="tag">Sample shop</span></p>
+{{/SAMPLE}}
+{{?TRUCK}}
+    <p class="shop__truck">The truck stops here on {{TRUCK_DAYS}}</p>
+{{/TRUCK}}
+    <div class="shop__sign"><h1 style="--letters: {{LETTERS}}">{{SIGN}}</h1><p>{{TOWN}}</p></div>
+    <p class="shop__about">{{ABOUT}}</p>
+  </header>
+
+  <section class="rules" aria-labelledby="rules-heading">
+    <h2 id="rules-heading">House rules</h2>
+    <ul>
+      {{RULES}}
+    </ul>
+  </section>
+
+  <section class="trade" aria-labelledby="trade-heading">
+    <h2 id="trade-heading">Sharing a truck with us</h2>
+    <dl>
+      {{FACTS}}
+    </dl>
+{{?HAS_NEIGHBORS}}
+    <h3>Neighbor shops</h3>
+    <ul class="near">
+      {{NEIGHBORS}}
+    </ul>
+{{/HAS_NEIGHBORS}}
+    <p><a class="button" href="{{DOCK}}">Share a truck at the dock</a></p>
+  </section>
+
+  <section class="weather" aria-labelledby="weather-heading">
+    <h2 id="weather-heading">Weather for the next {{FORECAST_DAYS}}</h2>
+{{?SAMPLE}}
+    <p>The shop is invented. The forecast is real: it is for {{PLACE}}, the area where the real story comes from.</p>
+{{/SAMPLE}}
+{{?REAL}}
+    <p>The forecast for {{PLACE}}, from the US National Weather Service.</p>
+{{/REAL}}
+    <ol id="forecast-days"></ol>
+    <p id="forecast-status" role="status" tabindex="-1">The forecast needs JavaScript. You can also read it at <a href="https://www.weather.gov">weather.gov</a>.</p>
+    <div id="forecast-failed" class="notice notice--stop" role="alert" hidden>
+      <p><b>The National Weather Service did not answer.</b>Try again in a few minutes.</p>
+      <button id="forecast-again" class="button" type="button">Ask again</button>
+    </div>
+  </section>
+
+  <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask at the counter</h2>
+    <p>{{ASK}}</p>
+    <ul id="questions" aria-label="Questions to start with" hidden>
+      {{QUESTIONS}}
+    </ul>
+    <p class="assistant-note">{{AI_NOTE}} Keep your limits, such as your top cost, out of the chat: the dock has a form for them.</p>
+    <p id="assistant-status" role="status">The assistant needs JavaScript. You can use the page without it.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+{{?SAMPLE}}
+  <p>{{NAME}} and {{TOWN}} are invented, to show how <a href="{{DOCK}}">Same Truck</a> works.</p>
+{{/SAMPLE}}
+{{?REAL}}
+  <p>{{NAME}}, {{TOWN}}. Made with the shop kit of <a href="{{DOCK}}">Same Truck</a>.</p>
+{{/REAL}}
+  <p>Forecast: US National Weather Service.</p>
+</footer>
+</body>
+</html>

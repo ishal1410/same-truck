@@ -1,0 +1,46 @@
+{
+  "townsOf1000OrFewer": {
+    "groceries": 1191,
+    "towns": 1128,
+    "withBiggerTownGroceryWithin30Miles": 1101,
+    "percent": 92.4,
+    "sameButBiggerTownHasAtMost10000People": 1073
+  },
+  "townsOf500OrFewer": {
+    "groceries": 403,
+    "towns": 390,
+    "withBiggerTownGroceryWithin30Miles": 362,
+    "percent": 89.8,
+    "sameButBiggerTownHasAtMost10000People": 358
+  },
+  "independentGroceriesKept": 27686,
+  "withKnownTownPopulation": 22172,
+  "townPopulationUnknown": 5514,
+  "method": "Independent groceries from the USDA SNAP store list (rule in data/rules.mjs), 50 states and DC. Town = the mailing town on the list, matched by name and state to a Census place; population = Census estimate for July 1, 2025. For each grocery in a town of 1,000 people or fewer: is there a kept grocery whose town has more people within 30 straight-line miles, store to store?",
+  "limits": [
+    "Only stores that accept SNAP are on the list, and some small groceries are missing or listed as convenience stores, which are left out.",
+    "Census gives no yearly population for unincorporated places, or in this file for New England style towns, so groceries there are not counted.",
+    "A mailing town can differ from the town a store stands in. Road miles are longer than straight lines.",
+    "Being near a bigger grocery does not show that the two stores could or would share a truck."
+  ],
+  "read": {
+    "stores": {
+      "source": "USDA list of stores that accept SNAP food benefits",
+      "url": "https://services1.arcgis.com/RLQu0rK7h4kbsBq5/arcgis/rest/services/snap_retailer_location_data/FeatureServer/0",
+      "read": "2026-12-27",
+      "updated": "2026-12-17"
+    },
+    "people": {
+      "source": "US Census Bureau population estimates, July 1, 2025",
+      "url": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/cities/totals/sub-est2025.csv",
+      "read": "2026-12-27",
+      "updated": "2026-05-14"
+    },
+    "places": {
+      "source": "US Census Bureau 2026 Gazetteer, places",
+      "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_place_national.zip",
+      "read": "2026-12-27",
+      "updated": "2026-09-08"
+    }
+  }
+}

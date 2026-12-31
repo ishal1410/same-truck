@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Truck: the chat</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="chat.css">
+<!-- The kit's real site.js and runtime. Only work/chat-server.mjs serves them: node work/chat-server.mjs -->
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<main>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask the dock</h2>
+  <p>It explains the rules, asks the shops' own sites, and starts a ride when you say so.</p>
+  <p class="assistant-note">Your messages go to an AI model. Your sealed limits do not, so write limits in the form, never here.</p>
+  <p id="assistant-status" role="status">Connecting the assistant. You can use the page without it.</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+</main>
+</body>
+</html>

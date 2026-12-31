@@ -1,0 +1,307 @@
+/* The dock's own page. Everything shared is in look/ (design/). */
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+[tabindex="-1"]:focus-visible { outline: none; }
+
+.band { padding: var(--s5) max(5vw, 1rem) var(--s6); }
+.band > * { max-width: 1120px; margin-inline: auto; }
+.band--lilac { background: var(--lilac); }
+.band--rose { background: var(--rose); }
+.under { margin-top: 10px; text-wrap: pretty; }
+.under + * { margin-top: var(--s4); }
+.quiet { font-size: var(--size-small); color: var(--muted); }
+h1 { font-size: var(--size-name); color: var(--red); }
+
+/* Up to 60 towns can share a name, so the choices scroll inside the truck. */
+.answer:not(:empty) { margin-top: 10px; }
+.answer .choices .button { text-align: left; }
+.answer .choices { margin: 0; max-height: 15rem; overflow: auto; padding: 4px; }
+
+/* ---------- Your neighbors: seen from above, at dusk */
+.near { display: grid; grid-template: "map list" auto "add list" 1fr / minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s3) var(--s4); align-items: start; }
+.near:has(> [hidden]) { display: block; }
+.near__list { grid-area: list; }
+.map { grid-area: map; aspect-ratio: 1; border-radius: var(--r-board); overflow: hidden; background: radial-gradient(circle, #61427c, var(--night) 72%) var(--night); }
+.map svg { display: block; width: 100%; height: 100%; }
+.map__road { stroke: #7a6296; stroke-width: 1; }
+.map__ring { fill: none; stroke: #a58fc0; stroke-width: 1.5; stroke-dasharray: 2 7; stroke-linecap: round; }
+.map text { font: 400 16px var(--text); text-anchor: middle; dominant-baseline: central; fill: var(--snow); stroke: #38285a; stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+.map .map__miles { fill: #dccfe6; }
+.map .map__name--picked { font-weight: 700; fill: var(--lamp); }
+.map__store { fill: var(--snow); stroke: var(--ink); stroke-width: 2.5; cursor: pointer; }
+.map__store--picked { fill: var(--lamp); filter: drop-shadow(0 0 7px #ffd36b); }
+.map__home { fill: var(--red); stroke: #fff; stroke-width: 2.5; }
+.map :is(.map__halo, .map__bulbs) { fill: none; stroke: #ffe08f; stroke-width: 15; stroke-linecap: round; stroke-dasharray: 0 13; opacity: .22; }
+.map .map__bulbs { stroke: #fff3bd; stroke-width: 5; opacity: 1; }
+
+.stores { margin: 0; padding: 0; border: 0; min-width: 0; }
+.stores legend { padding: 0; margin-bottom: 12px; font-weight: 700; }
+.stores > div { display: grid; gap: 8px; }
+.store { position: relative; display: block; }
+.store input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.store__sign { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 9px 16px 10px; border: 2.5px solid var(--edge); border-radius: var(--r-part); background: #fff; line-height: 1.35; overflow-wrap: anywhere; transition: background var(--quick); }
+.store__miles { font-weight: 700; white-space: nowrap; }
+.store__town { font-size: var(--size-small); color: var(--muted); }
+.store__why { grid-column: 1 / -1; margin-top: 6px; font-size: var(--size-small); }
+.store input:hover + .store__sign { border-color: var(--ink); }
+.store :checked + .store__sign { border-color: var(--ink); background: var(--lamp); }
+.store :checked + .store__sign .store__town { color: var(--ink); }
+.store input:focus-visible + .store__sign { outline: 3px solid var(--ink); outline-offset: 3px; }
+.store .tag { background: radial-gradient(circle 3px at 14px 50%, #fff 90%, transparent), var(--rose); }
+#stores > div > .button { min-height: 44px; margin-top: 8px; padding: 6px 16px; font-size: var(--size-small); }
+#more, #cut { margin-top: 12px; }
+
+.add { grid-area: add; }
+#none:not(:empty) { margin-bottom: var(--s3); }
+:is(.add, .leak) summary { min-height: 44px; padding-block: 8px; font-weight: 700; cursor: pointer; }
+.add form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); justify-items: start; margin-top: 8px; }
+.add .field { width: 100%; }
+.add .answer { grid-column: 1 / -1; }
+
+/* ---------- Would it pay? */
+.pay { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s4) var(--s5); align-items: start; }
+#sum { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--s3) var(--s4); }
+.sum__rate { grid-column: 1 / -1; }
+.pay .slip { width: 100%; }
+.ways { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s4); }
+
+/* ---------- The letter */
+.letter { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--s4) var(--s5); align-items: start; }
+.letter form { display: grid; gap: var(--s3); justify-items: start; }
+.letter .field { width: 100%; }
+.letter .field__hint { color: var(--ink); }
+.paper { display: grid; gap: 14px; padding: clamp(20px, 5vw, 56px); background: #fff; box-shadow: 0 6px 0 #dda18e; font-size: var(--size-small); overflow-wrap: anywhere; }
+.paper p { white-space: pre-line; max-width: 70ch; }
+/* Room for a signature */
+.paper p:nth-last-child(2) { margin-top: 36px; }
+.paper p:nth-child(3) { font: 400 1.375rem/1.2 var(--display); }
+
+/* ---------- The ride. Its street is a band of its own, so the section itself has no padding. */
+#ride { overflow-wrap: anywhere; }
+.ride__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s4); align-items: start; padding: var(--s5) max(5vw, 1rem, calc(50% - 560px)) var(--s4); }
+.ride__head > * { margin-inline: 0; }
+.ride__head .under { max-width: 46rem; }
+#ride-notice { grid-column: 1 / -1; scroll-margin: 16px; }
+#ride-notice:empty { display: none; }
+.ride__head .notice { max-width: 46rem; }
+.street.band { padding-block: var(--s4) 12px; }
+#ride-app, #ride-more { padding-top: var(--s4); }
+/* Signs, awnings and windows of neighbors line up, however long a name is. */
+.street__shops { row-gap: 0; }
+.street .shop-card { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; margin-bottom: 28px; }
+.shop-card__sign { display: grid; align-content: center; }
+.street__shops:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.street__shops:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-card__sign { overflow-wrap: anywhere; }
+.shop-card__tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.shop-card__tags:empty { display: none; }
+.shop-card__tags b { font-size: var(--size-small); }
+
+.ride { display: grid; gap: var(--s4) var(--s5); align-items: start; grid-template-rows: auto auto 1fr; }
+.ride > :empty { display: none; }
+[data-stage=form] .ride { grid-template: "status work" auto "envelope work" 1fr / minmax(0, 21rem) minmax(0, 1fr); }
+[data-stage=wait] .ride { grid-template: "status envelope" auto "work keep" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+[data-stage=deal] .ride { grid-template: "status work" auto "envelope work" auto "keep work" 1fr / minmax(0, 21rem) minmax(0, 1fr); }
+[data-stage=over] .ride { grid-template: "status envelope" auto "status work" auto "status keep" 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+/* With the switch, every side has the same layout, so that nothing moves when it is pressed. */
+[data-sides][data-stage] .ride { grid-template: "sides work" auto "status work" auto "envelope work" auto "keep work" 1fr / minmax(0, 21rem) minmax(0, 1fr); }
+[data-stage=locked] .ride { display: block; }
+[data-stage=locked] .ride__status { display: none; }
+.ride__sides { grid-area: sides; }
+.ride__sides .picks legend { font: 400 1.25rem/1.2 var(--display); }
+.ride__sides .picks > div { display: grid; }
+.ride__sides .picks span { height: 100%; font-size: var(--size-small); line-height: 1.3; }
+.ride__sides .picks :checked + span::before { flex: none; }
+.ride__sides .notice { margin-top: 12px; }
+.look-only { margin-top: 10px; font-weight: 700; }
+.route .look-only { font-size: var(--size-small); }
+.route .button:disabled { border-color: #a58fc0; color: #dccfe6; }
+.ride__status { grid-area: status; }
+.ride__work { grid-area: work; }
+.ride__envelope { grid-area: envelope; }
+.ride__keep { grid-area: keep; }
+.ride__work > * + * { margin-top: var(--s2); }
+.ride__work > :is(form, .slip + .button) { margin-top: var(--s3); }
+.ride__work .slip { width: 100%; max-width: none; }
+/* With room for it, what the deal says stands beside the sums, so that the answer is in sight. */
+.ride__work { container-type: inline-size; }
+@container (min-width: 36rem) { .slip__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s4); } }
+.slip__sides .notice:first-child { margin-top: 4px; }
+.ride__work .lamps { max-width: 26rem; margin-block: 16px; }
+.slip__sides .slip__terms { margin-top: 6px; }
+.slip__ask { display: grid; gap: 10px; justify-items: start; margin-top: 18px; }
+.slip__ask p { font-size: var(--size-small); line-height: 1.4; text-wrap: balance; }
+.slip__ask p:empty { margin-top: -10px; }
+/* Lilac, like the agent's words in the chat. */
+.slip__found { margin-top: 18px; padding: 16px 18px; background: var(--lilac); font-size: var(--size-small); line-height: 1.45; }
+.slip__found h4 { margin: 0; font: 400 1.25rem/1.2 var(--display); }
+.slip__found ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.slip__found p { margin-top: 8px; }
+.slip__source { color: var(--muted); }
+.slip__sides .slip__again:first-child { margin-top: 0; padding-top: 0; border: 0; }
+.ride__envelope .envelope span { display: block; max-width: 20rem; margin-inline: auto; }
+.route .route__more { margin-top: 8px; font-size: var(--size-small); line-height: 1.4; color: #dccfe6; }
+.ride__look { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; font-size: var(--size-small); color: var(--muted); }
+.ride__look .button { min-height: 44px; padding: 6px 16px; font-size: var(--size-small); }
+
+.limits__known { display: grid; gap: 6px; }
+.limits__all:empty { margin-top: calc(var(--s3) * -1); }
+.limits__acts .notice { max-width: 32rem; }
+.slip__answer { display: flex; flex-wrap: wrap; align-items: start; gap: 10px; margin-top: 18px; }
+.slip__again + .slip__answer { margin-top: 10px; }
+.slip__wait { margin-top: 18px; padding-top: 14px; border-top: 2.5px solid var(--ink); font-weight: 700; }
+.slip .notice { margin-block: 16px; }
+.call-off:has(.call-off__why) { flex: 1 1 100%; }
+.call-off__why { display: grid; gap: 10px; padding: 16px; background: var(--rose); max-width: 28rem; }
+.call-off__why .field__hint { color: var(--ink); }
+.call-off__why .slip__acts { margin-top: 0; }
+
+.pass:not(:empty) { margin-top: var(--s5); }
+.pass > p { margin-top: 6px; }
+.pass__links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--s3); margin-top: var(--s3); }
+.keep__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+
+.events { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.events li { display: flex; justify-content: space-between; gap: 0 16px; padding-bottom: 6px; background: radial-gradient(circle 1.2px, var(--edge) 90%, transparent) 0 100%/8px 3px repeat-x; }
+.events small { white-space: nowrap; }
+.events small, .known small { font-size: var(--size-small); color: var(--muted); }
+.draw dl { display: grid; gap: 12px; margin: var(--s2) 0 0; }
+.draw dt { font-weight: 700; }
+.draw dd { margin: 0; overflow-wrap: anywhere; font-size: var(--size-small); }
+
+#ride-more .two p { margin-block: 0 var(--s2); }
+.known { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.known li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.known b, .known small { display: block; }
+
+/* A ride with real shops: a panel for each shop, with an awning where the truck stops */
+.plan { display: grid; gap: var(--s4); margin-top: var(--s5); }
+.plan > p { margin-top: calc(var(--s2) - var(--s4)); }
+.plan__side { margin: 0; padding: 0; border: 0; min-width: 0; }
+.plan__side > legend { padding: 0; margin-bottom: 14px; font: 400 1.25rem/1.2 var(--display); }
+.plan__shops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s3); }
+.plan__shops + .button { margin-top: var(--s2); }
+.plan__shop { display: grid; align-content: start; gap: var(--s2); padding: 22px 20px 20px; border: 4px solid #7a6296; background: var(--lilac); }
+.plan__shop .field { max-width: none; }
+.plan__shop[data-truck] { position: relative; padding-top: 44px; border-color: #f1d3cf; background: linear-gradient(#fffdf0, #ffedb4); }
+.plan__shop[data-truck]::before { content: ""; position: absolute; inset: -4px -8px auto; height: 30px; background: var(--awning) 0 0/56px 100% round; }
+.plan__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.plan__answer:empty { display: none; }
+.plan__acts { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- Why this exists */
+.said { margin: var(--s3) auto 0; }
+.said blockquote { margin: 0; max-width: 20em; font: 400 clamp(1.875rem, 1.3rem + 2.6vw, 3.25rem)/1.12 var(--display); color: var(--red-deep); text-wrap: balance; }
+.said blockquote::before { content: open-quote; }
+.said blockquote::after { content: close-quote; }
+.said figcaption { margin-top: var(--s2); max-width: 42rem; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--s4) var(--s5); }
+.two h3 { margin-bottom: 6px; }
+.count { margin-top: var(--s4); padding-inline-end: max(0px, 100% - 48rem); font-size: var(--size-lead); line-height: 1.4; text-wrap: pretty; }
+.count + .two { margin-top: var(--s4); }
+.not { margin-block: var(--s4) 0; padding: 0; list-style: none; }
+
+/* ---------- How it is kept safe: one planted text, on the sign it was typed for */
+.safe { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--s4) var(--s5); align-items: center; margin-top: var(--s4); }
+.safe__plant { margin: 0; padding: 30px 28px 20px; border-radius: var(--r-board); background: var(--night); color: var(--snow); }
+.safe__plant .shop-card { margin-top: 0; }
+.safe__plant .shop-card__sign { font-family: var(--display); line-height: 1.2; }
+.safe__plant .tag { align-self: start; }
+.safe__plant figcaption { margin-top: 20px; font-size: var(--size-small); }
+.safe__held { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.safe__held li { display: grid; grid-template-columns: auto 1fr; gap: 16px; }
+.safe__held b { min-width: 1.2ch; font: 400 2.25rem/1 var(--display); color: var(--red-deep); }
+.safe h3 { margin-top: var(--s4); }
+.safe h3 + p { margin-top: 6px; max-width: 44rem; }
+
+/* ---------- One hundred weeks, one window each. Lit: one deal. Two lights: two deals. */
+.weeks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--s4) var(--s5); align-items: center; margin-top: var(--s4); }
+.weeks p { margin-top: var(--s2); }
+.windows { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; padding: clamp(14px, 3vw, 26px); border-radius: var(--r-board); background: var(--night); }
+.pane { display: block; aspect-ratio: 1; border: 2px solid #a58fc0; border-radius: 3px; background: #43305a; }
+.pane--one { border-color: var(--lamp); background: var(--lamp); }
+.pane--two { border-color: var(--lamp); background: linear-gradient(90deg, var(--lamp) 38%, var(--night) 38% 62%, var(--lamp) 62%); }
+.key { display: grid; gap: 6px; margin: var(--s2) 0 0; padding: 0; list-style: none; }
+.key li { display: grid; grid-template-columns: 26px 2.2ch 1fr; align-items: center; gap: 12px; }
+.key .pane { border-color: var(--ink); }
+.key .pane--two { background: linear-gradient(90deg, var(--lamp) 38%, var(--ink) 38% 62%, var(--lamp) 62%); }
+.key b { font: 400 1.5rem/1.2 var(--display); text-align: right; }
+
+.leak { margin-top: var(--s6); }
+.leak p { margin-top: 10px; max-width: 46rem; }
+.leak details { margin-top: var(--s2); }
+.leak table { width: 100%; margin-top: var(--s3); border-collapse: collapse; }
+.leak :is(th, td) { padding: 10px 16px 10px 0; text-align: left; vertical-align: top; }
+.leak thead th { border-bottom: 2.5px solid var(--ink); }
+.leak thead td { border-bottom: 2.5px solid var(--ink); }
+.leak tbody th { width: 30%; font-weight: 400; }
+.leak thead th { width: 35%; }
+.leak thead span { display: block; font-weight: 400; font-size: var(--size-small); color: var(--muted); }
+.leak [scope=rowgroup] { padding-top: 26px; font-weight: 700; }
+.leak tbody tr + tr { background: radial-gradient(circle 1.2px, var(--edge) 90%, transparent) 0 0/8px 3px repeat-x; }
+.leak td b { font: 400 1.375rem/1.2 var(--display); }
+.leak td > span { margin-left: 14px; white-space: nowrap; font-size: var(--size-small); color: var(--muted); }
+
+/* ---------- Ask the dock */
+.assistant > p { text-wrap: pretty; }
+.assistant > p + p { margin-top: 10px; }
+/* While a ride is open, a row of its own above the chat. Both fit the window. */
+#back-to-ride:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; padding-block: 10px; }
+#back-to-ride .button { min-height: 44px; padding: 6px 14px; font-size: var(--size-small); }
+#back-to-ride:not([hidden]) + #agent-app.ns-composed-app [data-ns-slot=chat] { height: min(700px, 100svh - 14.5rem); min-height: 340px; }
+#back-to-ride:not([hidden]) + #agent-app.ns-composed-app [data-ns-slot=chat] > .ns-chat { min-height: 0; }
+@media (max-width: 760px) { #back-to-ride:not([hidden]) + #agent-app.ns-composed-app [data-ns-slot=chat] { height: min(700px, 100svh - 19rem); } }
+#questions { display: flex; flex-wrap: wrap; gap: 10px; margin-block: var(--s2); padding: 0; list-style: none; }
+#questions .button { min-height: 48px; padding: 8px 16px; font-size: var(--size-small); text-align: left; }
+
+/* ---------- Footer */
+.foot { --focus: var(--lamp); background: var(--night); color: var(--snow); }
+.foot ul { margin-block: var(--s2) var(--s3); padding: 0; list-style: none; }
+.foot li { margin-block: 22px; font-size: var(--size-small); }
+.foot li a { padding-block: 13px; }
+.foot p { margin-top: 10px; max-width: 1120px; font-size: var(--size-small); }
+.foot__badge { float: right; margin: 0 0 12px 24px; border-radius: 50%; }
+.foot__badge img { display: block; }
+
+@media (max-width: 859px) {
+  .near { grid-template: "map" "list" "add" / minmax(0, 1fr); }
+  .pay, .letter, .safe, .weeks { grid-template-columns: minmax(0, 1fr); }
+  .street__shops:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #ride-app[data-stage] .ride { grid-template: "status" "work" "envelope" "keep" / minmax(0, 1fr); }
+  #ride-app[data-sides] .ride { grid-template: "sides" "status" "work" "envelope" "keep" / minmax(0, 1fr); }
+  .ride__sides .picks > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ride__sides .picks span { padding-inline: 12px; }
+}
+@media (max-width: 479px) {
+  /* Two small shopfronts side by side, so that the whole street stays in sight */
+  .street__shops { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s2); }
+  .street .shop-card { padding: 8px 8px 10px; }
+  .street .shop-card__sign { padding: 8px 6px; font-size: 1.125rem; }
+  .street .shop-card__front { padding: 14px 10px; }
+  .street .shop-card[data-truck] .shop-card__front { padding-top: 20px; }
+  .street .shop-card[data-truck] .shop-card__awning { margin-inline: -12px; height: 24px; background-size: 40px 100%; }
+  .street .facts > div { display: block; }
+  .street .facts :is(dt, dd) { margin: 0; text-align: left; font-size: var(--size-small); line-height: 1.35; }
+  .street .button { padding: 8px 6px; font-size: var(--size-small); }
+  .ride__head { grid-template-columns: minmax(0, 1fr); }
+  #leave { justify-self: start; }
+  .events li { display: block; }
+  .events small { display: block; }
+  .ways .button { width: 100%; }
+  .add form { grid-template-columns: minmax(0, 1fr); }
+  .windows { gap: 6px; }
+  .leak :is(th, td) { padding-right: 10px; }
+  .leak td > span { display: block; margin: 0; }
+}
+
+/* The printer gets the sheet that is marked .prints, the letter or a slip, and nothing else, on one page. */
+@media print {
+  @page { margin: 18mm 20mm; }
+  body:has(.prints) :not(.prints, .prints *, :has(.prints)) { display: none !important; }
+  body:has(.prints) :has(.prints) { display: block; margin: 0; padding: 0; background: none; }
+  .prints { box-shadow: none; filter: none; }
+  .prints .slip__paper { -webkit-mask: none; mask: none; }
+  .prints .slip__head { margin-inline: 0; padding-inline: 0; background: none; color: var(--ink); }
+  .prints :is(.slip__answer, .slip__found, .look-only) { display: none; }
+  #letter-paper { padding: 0; font-size: 11pt; line-height: 1.4; }
+}
