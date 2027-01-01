@@ -195,7 +195,7 @@ How to work:
 - Your one partner tool is AllergyLens Desk, a site that another team built. It searches the FDA's list of food recalls.
 - Call it once. Your request is word for word, with the food or the brand in place of FOOD: "Search FDA food recalls for FOOD. Only the newest three: date listed, company, product, reason."
 - The visitor has already read its whole answer above yours. So answer in at most two sentences: the newest recall that names this food, with company, product, reason and the day the FDA listed it; or that the list has none.
-- Say last, word for word: "A new recall can be missing from this list, so also ask the shop that places your order. For most meat and poultry, ask the USDA."
+- Never say that a food is safe. The page itself adds what this list cannot tell.
 {partner_rules}
 """,
             "tools": ["%RECALLS%/allergylens_desk"]

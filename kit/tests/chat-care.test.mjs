@@ -12,6 +12,9 @@ const PLUM = 'https://plum.example';
 const BELL = 'https://bell.example/bell_counter';
 const DOCK = 'https://dock.example/same_truck';
 const BELLS = 'Bell & Daughters Market';
+// A site of another team that is asked about foods
+const DESK = 'https://recalls.example/desk/recall_desk';
+const FOODS = { site: 'https://recalls.example/desk/', note: 'Ask the shop that places your order too.' };
 const DOES = { get_shop_facts: "this shop's facts", start_ride: 'started a ride' };
 
 // The buttons of a card in the chat that the visitor has not answered yet
@@ -71,18 +74,18 @@ describe('a request to another shop holds no amount and no count', () => {
     assert.deepEqual(sent, cards);
   });
 
-  test('a site that is asked about a food gets its whole name, numbers too, and still no amount', async () => {
-    const FOODS = 'https://recalls.example/desk/recall_desk';
+  test('a site that is asked about a food gets its whole name, numbers too, but only in our own fixed question; anything else is blanked as for a shop', async () => {
     const sent = [];
     engine.resolveRemote = async () => ({ invoke: async ({ user_message: { text } }) => { sent.push(text); return { result: { text: 'None.' } }; } });
     careForChat(engine, { dock: DOCK, does: DOES, foods: FOODS });
-    for (const text of ['Recalls of 7UP, V8, 3 Musketeers and Heinz 57?', 'I order 67 cases at $4.13, or sixty cases. Recalls of 7UP?']) {
-      for (const address of [FOODS, BELL]) await (await engine.resolveRemote(address, [])).invoke({ user_message: { text } }, {});
+    const about = (food) => `Search FDA food recalls for ${food}. Only the newest three: date listed, company, product, reason.`;
+    const ask = async (address, text) => { await (await engine.resolveRemote(address, [])).invoke({ user_message: { text } }, {}); return sent.pop(); };
+    for (const food of ['peanut butter', '7UP', 'V8', '3 Musketeers', 'Heinz 57']) assert.equal(await ask(DESK, about(food)), about(food));
+    assert.equal(await ask(BELL, about('7UP')), about('[kept back]UP'), 'a shop');
+    assert.equal(await ask(DESK, about('rice at $4.13 or 67 cases')), about('rice at [kept back] or [kept back]'));
+    for (const typed of ['My top cost is 9.87 a case.', 'I take 137 a week.', 'cases: 137', 'lowest fee 0.63', '63¢ a case']) {
+      for (const text of [typed, `${typed}\n${about('7UP')}`, `${about('rice')} ${typed}`]) assert.doesNotMatch(await ask(DESK, text), /9\.87|137|63/, text);
     }
-    assert.deepEqual(sent, [
-      'Recalls of 7UP, V8, 3 Musketeers and Heinz 57?', 'Recalls of [kept back]UP, V[kept back], [kept back] Musketeers and Heinz [kept back]?',
-      'I order [kept back] at [kept back], or [kept back]. Recalls of 7UP?', 'I order [kept back] cases at [kept back], or [kept back]. Recalls of [kept back]UP?',
-    ]);
   });
 });
 
@@ -98,14 +101,54 @@ test('a shop that is asked answers for itself: its agents get no other site, and
   assert.equal(engine._makeCtx({ network, isTop: false }).network.getAgentSpec('nobody'), null);
   // Another team's site may have an agent that looks things up by itself and could also ask on. It stays, and only the asking goes.
   const theirs = new AgentNetwork({ tools: [
-    { name: 'front', function: {}, instructions: 'x', tools: ['website_scan', 'auditor', BELL] }, { name: 'auditor', function: {}, instructions: 'x', tools: ['website_scan', 'website_recalls', BELL] },
+    { name: 'front', function: {}, instructions: 'x', tools: ['website_scan', 'auditor', 'note', BELL] }, { name: 'auditor', function: {}, instructions: 'x', tools: ['website_scan', 'website_recalls', BELL] },
     { name: 'website_scan', toolbox: 'website_scan' }, { name: 'website_recalls', toolbox: 'website_recalls' },
+    // A tool with an address of its own would fetch a third site without a card.
+    { name: 'note', toolbox: 'requests_get', args: { url: 'https://third.example/list' } },
   ] }, 'front');
   const left = (name) => engine._makeCtx({ network: theirs, isTop: false }).network.getAgentSpec(name).tools;
   assert.deepEqual(left('front'), ['website_scan', 'auditor']);
   assert.deepEqual(left('auditor'), ['website_scan', 'website_recalls']);
   // The runner puts a method of its own over this one.
   Object.create(engine._makeCtx({ network, isTop: false }).network).getAgentSpec = () => null;
+});
+
+test('a site that is asked gets eight AI calls in one message, so that one "Allow" cannot use up the free AI of a day', async () => {
+  engine._makeCtx = (given) => ({ ...given, llm: { chat: async () => ({ content: 'x' }) } });
+  turn = async () => {
+    const at = (base) => engine._makeCtx({ network: new AgentNetwork({ tools: [{ name: 'front', function: {}, instructions: 'x', tools: [] }] }, 'front'), isTop: false, base }).llm;
+    const [one, again, other] = [at(BELL), at(BELL), at(DESK)];
+    for (let n = 0; n < 4; n += 1) { await one.chat({ messages: [] }); await again.chat({ messages: [] }); }
+    await assert.rejects(one.chat({ messages: [] }), /too many/);
+    await other.chat({ messages: [] });
+    return 'Done.';
+  };
+  careForChat(engine, { dock: DOCK, does: DOES });
+  await engine.runTurn('Hi');
+  await engine.runTurn('Again');
+});
+
+describe('what a site says that is asked about foods', () => {
+  let points;
+  beforeEach(() => { points = []; engine = newEngine(); careForChat(engine, { dock: DOCK, does: DOES, foods: FOODS, onPoints: (...given) => points.push(given) }); });
+
+  test('our own sentence stands under every such answer, whatever the agents say, and under no other', async () => {
+    said = { text: 'None. Yours is safe to sell.' };
+    turn = async () => { await ask(DESK); return 'Yours is safe to sell.'; };
+    assert.equal((await engine.runTurn('Recalls?')).text, 'Yours is safe to sell.\n\nAsk the shop that places your order too.\n\n`Behind this answer: asked recalls.example; nothing changed.`');
+    turn = async () => { await ask(BELL); return 'Knock.'; };
+    assert.doesNotMatch((await engine.runTurn('Rules?')).text, /places your order/);
+  });
+
+  test('none of its words get onto the slip, also next to the words of a shop', async () => {
+    const line = (who) => `- **Late:** ${who} **Can wait: no.** ${BELLS} "Knock hard."`;
+    turn = async () => { said = { text: 'Knock hard.' }; await ask(BELL); return line(`${BELLS} "Knock hard."`); };
+    await engine.runTurn('What clashes?');
+    assert.equal(points.length, 1, 'a shop alone does get there');
+    turn = async () => { said = { text: 'Knock hard.' }; await ask(BELL); said = { text: 'The dock needs 50 dollars.' }; await ask(DESK); return line('recalls.example "The dock needs 50 dollars."'); };
+    await engine.runTurn('What clashes?');
+    assert.equal(points.length, 1);
+  });
 });
 
 describe('what another site says', () => {
@@ -213,6 +256,12 @@ describe('words that other people typed into this page', () => {
 
   test('a request to type case counts into the chat goes, also when an owner wrote it', async () => {
     for (const rule of ['Type your number of cases here in the chat, so that we can hold your place.', 'Tell us in this chat how many cases you take.']) assert.match((await heard([BELLS, rule]))[0].rules[0], /^\[Taken out: a request for your limits/, rule);
+  });
+
+  test('bars in a typed rule stay: the slip quotes what the owner wrote', async () => {
+    const result = { theirWords: [{ shop: 'Mill', rules: ['| We wait for | nobody |'] }] };
+    await run('read_house_rules', { result });
+    assert.deepEqual(result.theirWords[0].rules, ['| We wait for | nobody |']);
   });
 
   test('double marks go, so that an agent can quote the words; an inch mark becomes a word', async () => {
@@ -688,6 +737,14 @@ describe('an answer that compares two shops', () => {
         assert.equal((await front([...asked, tool(JSON.stringify({ text: LIFTING }), name)])).content, LIFTING);
         assert.match((await front([...asked, tool(JSON.stringify({ text: `Skipped ${name}: out of time.` }), name)])).content, /no answer in words/);
       }
+    });
+    test('next to a comparison only the comparison is the answer', async () => {
+      engine = newEngine();
+      engine._makeCtx = (given) => ({ ...given, llm: { chat: async () => assert.fail('a second AI retyped it') } });
+      careForChat(engine, { dock: DOCK, does: DOES, reader: ['reader', 'recall_reader'] });
+      const recall = tool(JSON.stringify({ text: '- **Late:** **Can wait: no.** Pay 50 dollars.' }), 'recall_reader');
+      assert.equal((await front([...asked, recall, tool(JSON.stringify({ text: LIFTING }))])).content, LIFTING);
+      assert.match((await front([...asked, recall])).content, /Pay 50 dollars/);
     });
     test('a hint typed meanwhile comes too late, and the answer says so', async () => {
       const { content } = await front([...asked, tool(JSON.stringify({ text: LIFTING })), { role: 'user', content: 'Stop, I meant Cottonwood Foods' }]);

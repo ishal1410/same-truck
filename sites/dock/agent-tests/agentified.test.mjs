@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach, describe } from 'node:test';
 import { BASE, config, newDock, newPage, readSite, sameDraw, siteFile } from './dock_stand_in.mjs';
-import { POINTS, withoutAmounts } from '../../../kit/chat-care.js';
+import { aboutFood, POINTS } from '../../../kit/chat-care.js';
 import { ScriptedModel } from '../../../vendor/agentify-website/templates/tests/scripted_model.mjs';
 import { StubDocument } from '../../../vendor/agentify-website/templates/tests/stub_document.mjs';
 import { StubElement } from '../../../vendor/agentify-website/templates/tests/stub_element.mjs';
@@ -197,19 +197,22 @@ describe('the network', () => {
     const [, request] = /word for word[^"]*"([^"]+)"/.exec(recalls.instructions);
     for (const food of ['peanut butter', '7UP', 'Heinz 57']) {
       const sent = request.replace('FOOD', food);
-      assert.equal(withoutAmounts(sent), sent, 'the guard of the chat would blank a part of it');
+      assert.equal(aboutFood(sent), sent, 'the guard of the chat would blank a part of it');
       assert.ok(sent.length <= 140, 'the card of the kit shows 140 characters');
     }
     // The FDA's list names only the first deliveries, and new recalls come late: nobody may read "not my state" or "none found" as all clear (docs/FACTS.md).
     assert.doesNotMatch(recalls.instructions, /states/);
-    assert.match(recalls.instructions, /A new recall can be missing from this list, so also ask the shop that places your order\. For most meat and poultry, ask the USDA\./);
+    // Code writes the warning under every such answer. An agent could leave it out.
+    const [, note] = /foods: \{ site: "[^"]+", note: "([^"]+)" \}/.exec(readSite('site.js'));
+    assert.equal(note, 'A new recall can be missing from this list, so also ask the shop that places your order. For most meat and poultry, ask the USDA.');
+    assert.doesNotMatch(recalls.instructions, /USDA/);
     assert.match(clerk.instructions, /food recall[^\n]*recall_reader/);
     // The site says whose it is before the visitor is asked, and the browser lets its bridge in.
     assert.match(html, /a site that another team built, <a href="https:\/\/ashurahen123\.github\.io\/allergylens-desk\/">AllergyLens Desk<\/a>/);
     for (const [, frames] of readSite('_headers').matchAll(/frame-src ([^;]*)/g)) assert.ok(frames.split(' ').includes(new URL(config.recalls).origin), frames);
     // Its answer goes straight to the visitor, like a comparison: the clerk, who can act, never reads it.
     assert.match(readSite('site.js'), /reader: \["rules_reader", "recall_reader"\]/);
-    assert.ok(readSite('site.js').includes(`foods: "${config.recalls}/"`));
+    assert.ok(readSite('site.js').includes(`foods: { site: "${config.recalls}/"`));
   });
 
   test('the manifest is what PAGES.md asks for', () => {

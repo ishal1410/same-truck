@@ -81,7 +81,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       chatAccess();
-      careForChat(booted.engine, { dock: `${siteBase}same_truck`, foods: "%RECALLS%/", does: AssistantMount.DOES, reader: ["rules_reader", "recall_reader"], onPoints: hear });
+      careForChat(booted.engine, { dock: `${siteBase}same_truck`, foods: { site: "%RECALLS%/", note: "A new recall can be missing from this list, so also ask the shop that places your order. For most meat and poultry, ask the USDA." }, does: AssistantMount.DOES, reader: ["rules_reader", "recall_reader"], onPoints: hear });
       // js/ask.js puts a pressed question into the message box, which is there now.
       document.querySelector("#questions")?.removeAttribute("hidden");
       const needsKey = AssistantMount.needsKey(booted.engine);

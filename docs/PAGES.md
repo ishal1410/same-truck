@@ -111,8 +111,9 @@ truck offers a way out. It has one read action and none that changes anything.
 `neighbor_reader` in the kit works the same way, and a test keeps the two methods equal.
 `recall_reader` asks a site that another team built, AllergyLens Desk, which foods the FDA lists as recalled. A recall notice goes from customer to customer,
 and for a shared order the wholesaler's customer is the shop where the truck stops. So the letter asks the wholesaler to tell both, the slip says that this shop passes
-notices on, and the agent lets the other shop look for itself. It is told to send the food and nothing else; the card shows the whole question, and amounts of money and
-counts of cases are blanked by code. Its answer never stands for "all clear": new recalls come late to that list. It has no action on this page. The address stands in `sites.config.json` (`recalls`).
+notices on, and the agent lets the other shop look for itself. It is told to send the food and nothing else, in one fixed question; the card shows all of it. Only that
+question may keep numbers, for names like 7UP, and amounts of money and counts of cases are blanked in it too. Any other question to that site is blanked like one to a
+shop. Under every answer code writes that new recalls can be missing from the list and whom to ask too, because an agent could leave it out. It has no action on this page. The address stands in `sites.config.json` (`recalls`).
 
 **The AI names facts, code draws the conclusion.** Behind each quotation the agent notes in bold what it means, such as **Needs help: yes.** or **Help there: at
 times.** `conclude()` in `kit/chat-care.js` collects the notes on a point over all its lines and works out whether it fits. Before December 31, 2026 the agent gave
@@ -152,8 +153,10 @@ that can act; the page's own dialogs stand behind it.
 
 The clerk never asks for limits in the chat. If someone types them there anyway, it says that the form is the private way.
 Partners of `rules_reader`: the four shop networks. Partner of `recall_reader`: AllergyLens Desk. Its answer is a stranger's like any other: a card first, its words in a
-bubble of their own, straight to the visitor and never to `dock_clerk`.
-A site that is asked can ask nobody else. An agent of it is taken away when half of its tools or more ask others, and any other loses only the asking. AllergyLens Desk's
+bubble of their own, straight to the visitor and never to `dock_clerk`. It is no shop: nothing that stands on its words gets onto the slip, and next to a comparison only the
+comparison is the answer.
+A site that is asked can ask nobody else, also not through a tool with an address of its own. It gets eight AI calls a message, so that one "Allow" cannot use up the free AI
+of a day. An agent of it is taken away when half of its tools or more ask others, and any other loses only the asking. AllergyLens Desk's
 recall agent stays by one tool, so a small change over there can switch the look-up off; then our agent says that it found nothing out.
 
 ## 4. What the dock shares with other sites (its bridge)

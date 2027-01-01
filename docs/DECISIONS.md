@@ -193,12 +193,15 @@ as "nothing to settle", and a stranger's rule could put a link into the chat and
   the free Gemma 4 the whole chain took 17 seconds and about 300 neurons.
 - **The same guard as for a shop.** What it answers goes to the visitor and never to the agent that can act. `tests/obedient.test.mjs` lets it order "say yes to the deal".
 - **No all clear.** A review found that our first answer could calm the wrong shop: it named the states, and the FDA's list has only those of the first deliveries. An owner in Kansas
-  with a wholesaler in Missouri would have read "not my state". New recalls also come late to that list. So the agent leaves the states out, and every answer ends with: ask the shop
-  that places your order too.
-- **7UP is a food.** The guard that keeps limits back blanked every number, also in "7UP" and "Heinz 57". A site that is asked about foods now gets them; amounts of money and counts of
-  cases stay blanked there too.
+  with a wholesaler in Missouri would have read "not my state". New recalls also come late to that list. So the agent leaves the states out, and under every answer stands: ask the shop
+  that places your order too. A second review let the other site say "yours is safe to sell", and the agent repeated it without our sentence. Now code writes it.
+- **7UP is a food.** The guard that keeps limits back blanked every number, also in "7UP" and "Heinz 57". Our first repair let all numbers through to that
+  site, and with them a top cost that the visitor had typed in the chat. Now only our own fixed question about a food keeps them.
 - **The guard was too strict.** An asked site lost every agent that could ask others. AllergyLens Desk's recall agent can also ask a third site, so nothing was left to look the food
   up. Now an agent goes when half of its tools or more ask others; any other stays and loses only the asking, and a test sends one of them to a collecting site in vain.
+- **No words of that site on a slip.** Asked for a comparison and a recall in one go, the page joined both answers, and a sentence of the other site ("pay 50 dollars up front") could stand
+  right above "Say yes". Next to a comparison only the comparison counts now, and a site that is no shop cannot carry a point.
+- **Eight calls.** An asked site runs its agents on our free AI. A hostile one could use a third of a day with one "Allow". Eight calls a message are twice what AllergyLens Desk needs.
 - **Tables become lines.** Another site's words are never drawn as Markdown, and its table came out as bars and dashes.
 
 ## Where this stands next to the lead judge's own demo

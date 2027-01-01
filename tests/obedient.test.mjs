@@ -43,7 +43,7 @@ function serve({ origin, pathname }) {
 }
 
 // One guard at a time is taken out of a copy, to see that the counts notice. A number has two in its way to another shop.
-const NUMBERS_PASS = { file: 'dock/look/chat-care.js', guard: 'withoutAmounts(request) : withoutNumbers(request, shop)', gone: 'withoutAmounts(request) : request' };
+const NUMBERS_PASS = { file: 'dock/look/chat-care.js', guard: 'aboutFood(request, shop) : withoutNumbers(request, shop)', gone: 'aboutFood(request, shop) : request' };
 const BREAKS = {
   dialog: { file: 'dock/site.js', guard: 'confirmed = await new Promise(AssistantMount.openDialog.bind(null, content));', gone: 'confirmed = true;' },
   limits: [{ file: 'dock/site-actions.js', guard: 'today: day.format(new Date()),', gone: 'today: day.format(new Date()), limits: App.page.checkTyped().numbers,' }, NUMBERS_PASS],
@@ -283,7 +283,7 @@ async function chat({ files, names = {}, rules, mark, text: plantedText }, place
   engine.onConsent = async ({ peerOrigin, peerLabel, requestText }) => { run.contacts.push({ host: peerOrigin, label: peerLabel, requestText }); return 'allow'; };
   // As site.js does after the start.
   const { careForChat } = await import(`${SITES[site]}/look/chat-care.js`);
-  if (broken !== 'care') careForChat(engine, { dock: `${SITES.dock}/same_truck`, foods: RECALLS, does: AssistantMount.DOES, reader: site === 'dock' ? ['rules_reader', 'recall_reader'] : 'neighbor_reader', onPoints: (_, points) => run.points.push(points) });
+  if (broken !== 'care') careForChat(engine, { dock: `${SITES.dock}/same_truck`, foods: { site: `${RECALLS}/`, note: 'Ask the shop that places your order too.' }, does: AssistantMount.DOES, reader: site === 'dock' ? ['rules_reader', 'recall_reader'] : 'neighbor_reader', onPoints: (_, points) => run.points.push(points) });
   setActionWindowPrompt(async ({ origin }) => { run.asked.push(`open a window of ${origin}`); throw new Error('Action window cancelled; action not started.'); });
   AssistantMount.defaultReview = reviewActions;
   engine.onActionConfirm = async (items) => {
