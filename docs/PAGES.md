@@ -30,7 +30,8 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
      reads who asks for what (`whyInvited`), what this page is, and: "Whoever sent you this link can answer for every other shop here.
      Seal only if you know them."
      Below the limits, and marked "Not sealed", stand the **house rules**: who lifts, when a door closes, what if someone is late, whose boxes. In a
-     sample ride they are filled in with those of the shop's own site, and the visitor can change them. Real shops write their own, if they like.
+     sample ride they are filled in with those of the shop's own site, and the visitor can change them. Real shops write their own, if they like, and read there
+     that the shops in the deal and an AI get to see them, and for how long. At most ten lines and 500 letters; the field says so before anything is sent.
    - In a sample ride a labeled switch, **See this ride as**, with the four shops. It shows the same ride as each of them sees it: before
      the small shops have said yes, the shop where the truck stops sees only their names; afterwards their cases and order values;
      never a limit. Beside the shop the visitor plays it says "you"; at the other three the buttons are off and one line says that the
@@ -45,10 +46,12 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
      its house rules and compare them with those in this shop's form. It never asks the own shop's site: the visitor is that shop. It fills in the question and sends it; the visitor still allows the contact. Until
      it was pressed once in a ride it is the lit button of the slip, and "Say yes" is the plain one. The dock's window has no such button.
      When the agents have answered, **what they found stands on the slip**, right above "Say yes": what to settle first, a way out when a third shop offers
-     help in its own words, what fits, and what to know before driving. "Copy this for ..." puts the open points into a message; until it was pressed, it is the
-     lit button.
-     It is lilac like the agent's words in the chat, plain text only, says that an AI found it and can be wrong, and stays there after everyone has
-     agreed. Only the slip of the shop the visitor plays has it.
+     help, rules to read before driving (boxes that nobody promised, a door that closes early on some days), and what fits. "Copy this for ..." puts the open points into a message; until it was pressed, it is the
+     lit button. **No word in it is the agent's**: every reason is one of our own sentences, which code picks by the facts, and everything else is a quotation that
+     was looked up, under the name of the shop that wrote it. When the page could not read all of the answer, it says so and points to the chat; it never says
+     "nothing to settle" then. An answer counts only for the ride whose rules the agent read.
+     It is lilac like the agent's words in the chat, says that an AI found it and can miss something, and stays there after everyone has agreed. Only the slip of
+     the shop the visitor plays has it.
    - With real shops the slip shows the **house rules** of every shop in the deal in its own words. When at least two of them wrote some, the button
      says "Have the AI agent compare them"; what it finds stands on the slip in the same way. Who wrote none is named, with the four things to ask on the phone.
    - The letter opened from an agreed slip holds that deal: this shop, its cases and order value, the other shop, "We have agreed on terms,
@@ -62,7 +65,7 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
    - The rides this browser knows.
 4. **Ask the dock's AI agent**: the assistant, right under the ride, always in the page and visible. One line says what it can do that the
    forms cannot: read each shop's house rules in the owner's own words, ask that shop's own site, and point out a clash no field covers.
-   Another names the four sites it can ask, with links. Four ready-made questions, the clash first and lit; a press sends the question and
+   Another names the four sites it can ask, with links. A note says what goes to the AI model, and how large a model must be. Four ready-made questions, the clash first and lit; a press sends the question and
    shows the chat. While a ride is open, a row above the chat leads back to it ("Back to your ride", "Back to your deal"); when the agents' points are on
    the slip, the row says so, and its button is lit and leads to them. The first screen has a link to this part.
 5. **How it is kept safe, and how it behaves.** How it is kept safe, with the result of the test in which an AI obeys
@@ -87,7 +90,7 @@ data, refuse with `{ok:false, reason, field}` and never return a sealed limit.
 | `startRide({kind:'sample', as})` or `startRide({kind:'real', me, shops, miles})` | starts a ride and opens it on the page |
 | `openRide(link)` | opens a ride from an invite link or from the rides this browser knows |
 | `rideState()` | the open ride: shops, who sealed, this shop's status, terms, who wrote house rules (never what), what was in the way, events |
-| `houseRules()` | the words of the shops in the deal, for `rules_reader` only |
+| `houseRules()` | the words of the shops in the deal, for `rules_reader` only. The page notes for which ride they were read |
 | `checkTyped()` | what the form warns about before sealing; for the page only, never for an agent |
 | `sealTyped()` | seals what is typed in the form; returns only `{ok, status}` |
 | `approve({termsId})`, `cancel({reason})` | this shop's own deal |
@@ -108,18 +111,22 @@ truck offers a way out. It has one read action and none that changes anything.
 `neighbor_reader` in the kit works the same way, and a test keeps the two methods equal.
 
 **The AI names facts, code draws the conclusion.** Behind each quotation the agent notes in bold what it means, such as **Needs help: yes.** or **Help there: at
-times.** `kit/chat-care.js` works out from these facts whether a point fits. Before December 31, 2026 the agent gave the verdict itself. Then a changed date in
-its input was enough to turn "the forklift does it" into a clash, with every fact right.
+times.** `conclude()` in `kit/chat-care.js` collects the notes on a point over all its lines and works out whether it fits. Before December 31, 2026 the agent gave
+the verdict itself. Then a changed date in its input was enough to turn "the forklift does it" into a clash, with every fact right.
 
-Three things about that answer are code, in `kit/chat-care.js`, on all five sites:
+What is code about that answer, in `kit/chat-care.js`, on all five sites:
 - **It goes straight to the visitor.** The agents that read other shops' words can do nothing on this page. The agent that can act (`dock_clerk`,
   `shop_counter`) never gets to read those words, also not later: the chat's memory keeps only a note that they were asked. After a shop had its
-  say, the message shows words only: buttons, forms and links from the agents are dropped, because a press speaks for the visitor. A shop that fails or
-  takes longer than 45 seconds is reported in our words, because the runtime's repeat what stands in the shop's files.
-- **What must be settled stands first**, what fits below it. Only the four points count, each once. When there are two verdicts on one, the stricter
-  counts, and nothing fits because of words that nobody said.
-- **Every quotation is looked up** in what the shop it is ascribed to answered in this message. Words that it did not say lose their quotation marks and
-  get a note, and the line under the answer counts them.
+  say, the message shows words only: buttons, forms and links from the agents are dropped, because a press speaks for the visitor. The marks that Markdown, JSON
+  and the runtime's own tags are made of go too, because the runtime still unwraps those after us. A shop that fails or takes longer than 45 seconds is
+  reported in our words, because the runtime's repeat what stands in the shop's files.
+- **What must be settled stands first**, what fits below it. Each note has its own values. One that is written in another way counts for nothing, and then the
+  answer never comes to "nothing to settle". That also takes a whole sentence of two shops, in a ride of the driver and the shop where the truck
+  stops. In a real ride nobody reads the others' rules before there is a deal, so a stranger cannot plant that. On a sample shop's own site everybody can read them: there an AI
+  that obeys can still be made to say it in the chat (`falseAllClear` in `tests/obedient.json`).
+- **Only words that a shop really wrote carry a point.** Every quotation is looked up in what the shop it is ascribed to answered in this message. Words that it
+  did not say lose their quotation marks and get a note, and the line under the answer counts them.
+- **The line under every answer** says what was looked up, asked and changed. It is drawn in a look that no agent can write in.
 
 What this cannot stop: a shop that says something untrue about itself. And the names and towns that somebody typed into a ride do reach the agent
 that can act; the page's own dialogs stand behind it.
@@ -130,7 +137,7 @@ that can act; the page's own dialogs stand behind it.
 | `work_out_cost` | read | clerk | |
 | `get_ride` | read | clerk | `rideState()`; says plainly that limits are not in it |
 | `get_letter` | read | clerk | |
-| `read_house_rules` | read | rules_reader | `{driver, truckStopsAt, alsoPicksUpThere?, when, theirWords:{shop: words}, wroteNone, askNext}`; `look/chat-care.js` treats `theirWords` like another site's answer |
+| `read_house_rules` | read | rules_reader | `{driver, truckStopsAt, alsoPicksUpThere?, when, theirWords:[{shop, rules}], wroteNone, askNext, asksNobody?, roles}`; `look/chat-care.js` treats `theirWords` like another site's answer; after `asksNobody` (real shops) no other site can be asked; `roles` (who drives where) goes to the conclusion and to no AI. Without a deal on the page: `{askNext, thisRide}`, because the question can still be about the sample shops |
 | `start_ride` | irreversible | clerk | the dialog says what the dock will store and for how long |
 | `seal_limits` | irreversible | clerk | takes nothing: it seals what the visitor typed on the page. The dialog shows the numbers; the agent never does |
 | `approve_deal` | irreversible | clerk | takes `termsId` from `get_ride`; the dialog shows the slip |

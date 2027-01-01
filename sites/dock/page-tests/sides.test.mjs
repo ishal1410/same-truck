@@ -148,7 +148,7 @@ test('the slip has the AI agent ask the other shop, by name; that button is the 
   assert.ok(await visitor.run("return $('.slip__ask button').compareDocumentPosition([...document.querySelectorAll('.slip button')].find((e) => e.textContent === 'Say yes')) & Node.DOCUMENT_POSITION_FOLLOWING"), 'it stands before the yes');
   await visitor.shot('ask-ready', '#ride', WIDTHS);
   await visitor.press(ask);
-  assert.match(await visitor.text('#work .slip [role=status]'), /^The assistant is not running\. The house rules are on the shops' own sites, linked above\.$/);
+  assert.match(await visitor.text('#work .slip [role=status]'), /^The assistant is not running\. Read the house rules on the shops' own sites, linked above\.$/);
   assert.deepEqual(await lit(visitor), ['Say yes']);
   await visitor.shot('ask-nobody', '#work', WIDTHS);
 
@@ -192,13 +192,17 @@ test('while the agents are on another question, the slip says so and nothing cou
   await visitor.close();
 });
 
-const hear = (visitor, question, points) => visitor.run(`const { hear } = await import('/js/ask.js'); hear(${JSON.stringify(question)}, ${JSON.stringify(points)})`);
+// The agents read the house rules of the open ride, unless told otherwise, and answer.
+const hear = (visitor, question, points, { reads = true } = {}) => visitor.run(`const [{ hear }, { App }] = await Promise.all([import('/js/ask.js'), import('/js/app.js')]); ${reads ? 'App.page.houseRules();' : ''} hear(${JSON.stringify(question)}, ${JSON.stringify(points)})`);
 const lines = async (visitor, place) => (await visitor.text(place)).replace(/\n+/g, '\n');
 const FOUND = {
-  settle: [{ about: 'Lifting', says: 'At midday nobody helps the driver.' }, { about: 'Boxes and vehicle', says: 'The driver <img src=x onerror="window.sent=0"> has no boxes.' }],
-  fits: [{ about: 'Door', says: 'It is open.' }, { about: 'Late', says: 'They wait.' }],
-  wayOut: 'Tansy Corner Store "yours if you ask." It can lift.', drive: 'Bring boxes.',
+  settle: [
+    { about: 'Lifting', why: 'There is help only at times.', quotes: [{ shop: 'Plum Hollow Grocery', words: 'Somebody has to help me lift.' }, { shop: 'Bell & Daughters Market', words: 'You carry them out yourself.' }] },
+    { about: 'Boxes and vehicle', why: 'The driver brings no boxes, and the other shop gives none.', quotes: [{ shop: 'Bell & Daughters Market', words: 'We burn <img src=x onerror="window.sent=0"> ours.' }] },
+  ],
+  fits: ['Door', 'Late'], wayOut: { shop: 'Tansy Corner Store', words: 'I lift yours if you ask.' }, bring: [{ shop: 'Bell & Daughters Market', words: 'Bring a coat.' }], isWhole: true,
 };
+const SOURCE = "The AI agent found these words in the shops' house rules. It can miss something, so read its whole answer in the chat.";
 
 test('what the agents found stands on the slip, marked as the work of an AI, and the page leads back to it', async () => {
   const visitor = await person();
@@ -213,16 +217,18 @@ test('what the agents found stands on the slip, marked as the work of an AI, and
   assert.equal(await visitor.run("return Boolean($('.slip__found'))"), false, 'an answer to something else');
   await hear(visitor, question, FOUND);
   assert.equal(await lines(visitor, '.slip__found'), [
-    `Settle first with ${other}`, 'Lifting. At midday nobody helps the driver.', 'Boxes and vehicle. The driver <img src=x onerror="window.sent=0"> has no boxes.',
-    'A way out. Tansy Corner Store "yours if you ask." It can lift.', 'It fits: door and late.', 'Before you drive: Bring boxes.', `Copy this for ${other}`, ...(await visitor.run('return !!navigator.share') ? ['Share'] : []),
-    "The AI agent found this in the shops' house rules. It can be wrong: read their own words.",
+    `Settle first with ${other}`,
+    'Lifting. There is help only at times.', 'Plum Hollow Grocery: "Somebody has to help me lift."', 'Bell & Daughters Market: "You carry them out yourself."',
+    'Boxes and vehicle. The driver brings no boxes, and the other shop gives none.', 'Bell & Daughters Market: "We burn <img src=x onerror="window.sent=0"> ours."',
+    'A way out. Tansy Corner Store: "I lift yours if you ask."', 'Before you drive. Bell & Daughters Market: "Bring a coat."', 'It fits: door and late.',
+    `Copy this for ${other}`, ...(await visitor.run('return !!navigator.share') ? ['Share'] : []), SOURCE,
   ].join('\n'));
   assert.equal(await asker(visitor), null);
   // What can settle it is the lit button, until it was used. Then the yes is.
   assert.deepEqual(await lit(visitor), [`Copy this for ${other}`]);
   await visitor.run("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } })");
   await visitor.press(`Copy this for ${other}`);
-  assert.match(await visitor.run('return window.copied'), /^About picking up at .+: before I say yes, can we settle this\?\n- Lifting: At midday nobody helps the driver\.\n- Boxes and vehicle: [^\n]+\nPlum Hollow Grocery$/);
+  assert.match(await visitor.run('return window.copied'), /^About picking up at .+: before I say yes, can we settle this\?\n- Lifting: There is help only at times\. Plum Hollow Grocery: "Somebody[^\n]+\n- Boxes and vehicle: [^\n]+\nPlum Hollow Grocery$/);
   assert.deepEqual(await lit(visitor), ['Say yes']);
   assert.equal(await lines(visitor, '#back-to-ride'), 'What they found is on your slip now.\nBack to your deal');
   for (const width of WIDTHS) {
@@ -252,6 +258,9 @@ test('what the agents found stands on the slip, marked as the work of an AI, and
   await visitor.go(`${DOCK}/`);
   await visitor.until("$('.slip__found')");
   assert.match(await visitor.text('.slip__found'), /^Settle first with/, 'a reload keeps it');
+  await visitor.run("Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied = text; } } })");
+  await visitor.press(`Copy this for ${other}`);
+  assert.match(await visitor.run('return window.copied'), /: can we settle this before the first pick-up\?\n/, 'after the yes');
   await visitor.press('Call it off');
   await visitor.run("$('#why-off').focus()");
   await visitor.press('Play another shop');
@@ -283,10 +292,35 @@ test('when nothing has to be settled, the slip says that', async () => {
   await chatUp(visitor);
   await visitor.press(await asker(visitor));
   const [question] = await visitor.run('return window.sent');
-  await hear(visitor, question, { settle: [], fits: [{ about: 'Lifting', says: 'The forklift does it.' }], wayOut: null, drive: null });
-  assert.match(await lines(visitor, '.slip__found'), /^The AI agent found nothing to settle with (Bell & Daughters Market|Cottonwood Foods|the other two shops)\nLifting\. The forklift does it\.\nThe AI agent found this/);
+  const first = await asker(visitor);
+  const NOTHING = { settle: [], fits: ['Lifting', 'Door'], wayOut: null, bring: [], isWhole: true };
+  await hear(visitor, question, NOTHING, { reads: false });
+  assert.equal(await visitor.run("return Boolean($('.slip__found'))"), false, 'an answer for which nobody read the rules of this ride');
+  // What the page could not read is never "nothing to settle".
+  await hear(visitor, question, { ...NOTHING, isWhole: false });
+  assert.equal(await lines(visitor, '.slip__found'), 'The AI agent has answered\nRead its answer in the chat. The page could not sort all of it.');
+  assert.equal(await asker(visitor), first, 'the button stays, to ask again');
+  await hear(visitor, question, NOTHING);
+  assert.equal(await lines(visitor, '.slip__found').then((text) => text.replace(/with .*/, 'with them')), `The AI agent found nothing to settle with them\nIt fits: lifting and door.\n${SOURCE}`);
+  assert.deepEqual([await asker(visitor), await lit(visitor)], [null, ['Say yes']]);
+  await hear(visitor, question, { ...FOUND, isWhole: false });
+  assert.match(await lines(visitor, '.slip__found'), /^Settle first with[^]*\nThis may not be all: read its answer in the chat\.\n/, 'a later answer replaces it at once');
+  await visitor.close();
+});
+
+test('what the agents found in one ride never lands on the slip of another', async () => {
+  const visitor = await person();
+  await visitor.withoutAssistant();
+  await playToDeal(undefined, undefined, visitor);
+  await chatUp(visitor);
+  await visitor.press(await asker(visitor));
+  const [question] = await visitor.run('return window.sent');
+  // Before the agents read anything, the visitor starts another ride. They read that one.
+  await visitor.run("const { App: { page } } = await import('/js/app.js'); await page.startRide({ kind: 'sample', as: 'plum' }); await page.sealTyped()");
+  await visitor.until("$('#work .slip')");
   await hear(visitor, question, FOUND);
-  assert.match(await lines(visitor, '.slip__found'), /^Settle first with/, 'a later answer replaces it at once');
+  assert.equal(await visitor.run("return Boolean($('.slip__found'))"), false, 'not on the open slip');
+  assert.equal(await visitor.run("return sessionStorage.getItem('same-truck.points')"), null, 'and nothing is kept for the other one');
   await visitor.close();
 });
 

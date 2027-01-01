@@ -153,8 +153,10 @@ h1 { font-size: var(--size-name); color: var(--red); }
 /* Lilac, like the agent's words in the chat. */
 .slip__found { margin-top: 18px; padding: 16px 18px; background: var(--lilac); font-size: var(--size-small); line-height: 1.45; }
 .slip__found h4 { margin: 0; font: 400 1.25rem/1.2 var(--display); }
-.slip__found ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.slip__found p { margin-top: 8px; }
+.slip__found ul { display: grid; gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
+.slip__found p { margin-top: 10px; overflow-wrap: anywhere; }
+/* What the shops wrote themselves, below the point it belongs to */
+.slip__found li p { margin-top: 4px; padding-left: 12px; border-left: 3px solid var(--edge); }
 .slip__found .keep__acts { margin-top: 12px; }
 .slip__source { color: var(--muted); }
 .slip__sides .slip__again:first-child { margin-top: 0; padding-top: 0; border: 0; }

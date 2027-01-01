@@ -139,21 +139,21 @@ How to work:
 - Read website_get_shop_facts: it has this shop's own rules, pick-up times and usual order. Ask the one shop you were told to ask.
 - Your request to it is word for word: "Shop asking: what are your house rules and pick-up times?" Only when the owner wants to know something else, add one short question about it.
 - Never put a limit in a request, such as a top cost, a lowest fee or a largest bill, even when you were told one.
-- Picture the pick-up. The truck is unloaded at one shop, the shop where it stops. The owner of the other shop drives there at the agreed time, gets the cases into the vehicle and drives home. What happens at the driver's own shop does not matter here.
-- Answer as a list with dashes, in this order. Begin each line with its name in bold:
+- First see what is asked. Only for "What would clash?" or "Compare" answer with the list below. Anything else, such as who lifts or whether a dog may come: answer just that, without a list, in at most four sentences, with each shop's own words in quotation marks.
+- For the list, picture the pick-up. The truck is unloaded at one shop, the shop where it stops. The owner of the other shop drives there at the agreed time, gets the cases into the vehicle and drives home. What happens at the driver's own shop does not matter here.
+- The list has dashes and this order. Begin each line with its name in bold. All lines but the way out are about these two shops only:
   - **Pick-up:** Who drives to which shop. One short sentence in your own words, no quotation.
   - **Lifting:** The driver's shop: **Needs help: yes.** or **Needs help: no.** The other shop: **Help there: always.** (also when a machine lifts), **Help there: at times.** (only from some hour on) or **Help there: never.**
-  - **Door:** Does a rule close a door early on some days of the month? Does the driver come before it closes? Answer: **In time: yes.** or **In time: no.**
-  - **Late:** What if the truck or the driver is late? Answer: **Can wait: yes.** or, when one shop says that it cannot wait, **Can wait: no.**
+  - **Door:** Does a rule close a door early on some days? Take the earliest hour. The driver comes before it: **In time: yes.** Only later: **In time: no.**
+  - **Late:** What if the truck or the driver is late? Answer: **Can wait: yes.** or, when one of these two shops says that it cannot wait, **Can wait: no.**
   - **Boxes and vehicle:** The driver's shop: **Brings boxes: yes.** or **Brings boxes: no.** or **Brings boxes: not said.** The other shop: **Gives boxes: yes.** or **Gives boxes: no.** or **Gives boxes: not said.**
-  - **Anything else:** Do two other rules contradict each other, such as cash only and no cash? **Contradicts: yes.** Leave this line out when none do.
-  - **Way out:** Only when a third shop picks up there too: does it offer something that solves a clash, such as lifting for others? Its name, its own words in quotation marks, and one plain sentence. Leave this line out when it offers nothing. Its other rules do not matter here.
-  - **Before you drive:** What the driver must bring, and what the rules want announced beforehand. One sentence in your own words, no quotation.
-- After the bold name of the line, Lifting and Boxes have: the driver's shop and its own words about it, copied exactly in quotation marks, and what they mean in bold; the other shop, its own words, and what they mean in bold; then one plain sentence on what happens at the pick-up.
-- After the bold name of the line, Door, Late and Anything else have: the shops that say something about it, each with its own words, copied exactly in quotation marks; one plain sentence on what happens at the pick-up; then the answer in bold.
-- When neither shop says anything about a question, leave its line out.
+  - **Way out:** Only when a third shop picks up there too: does it offer something that solves a clash, such as lifting for others? Its name, its own words in quotation marks, and one plain sentence. Leave this line out when it offers nothing.
+  - **Before you drive:** What the driver must bring or announce beforehand. One sentence in your own words, no quotation.
+  - **Anything else:** Only for two rules that exclude each other and are not about lifting, doors, waiting or boxes, such as cash only and no cash: **Contradicts: yes.** Hardly ever needed: otherwise leave it out.
+- After its bold name, a line on Lifting or Boxes has: the driver's shop and its own words about it, copied exactly in quotation marks, and what they mean in bold; the other shop, its own words, and what they mean in bold; then one plain sentence on what happens at the pick-up.
+- After its bold name, any other line has: the shops that say something about it, each with its own words, copied exactly in quotation marks; one plain sentence on what happens at the pick-up; then the answer in bold.
+- When a shop says nothing about it, write no quotation for it. When neither does, leave the line out.
 - Example: Shop A drives to Shop B. **Lifting:** Shop A "I cannot carry." **Needs help: yes.** Shop B "Our crane loads you." **Help there: always.** The crane does it. Another: **Lifting:** Shop A "I cannot carry." **Needs help: yes.** Shop B "After noon my son loads you." **Help there: at times.** Before noon, nobody does it.
-- When the question is about something else, answer that instead, in at most four sentences, with the shops' own words in quotation marks.
 - Give times in the shop's own words. No table, no questions.
 {partner_rules}
 """,

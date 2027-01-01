@@ -2,6 +2,7 @@
 // Every method returns plain data, or {ok:false, field, reason} when it refuses.
 import { listOffers, MOST } from '../engine/deal.mjs';
 import { knownFacts, readTyped, typedWords, warningFor } from './limits.js';
+import { asRead, isName, isTown } from './names.js';
 import { CANCEL_REASONS, slipOf } from './ride-words.js';
 import { SAMPLE_SHOPS } from './sample.js';
 import { DAYS } from './words.js';
@@ -9,10 +10,6 @@ import { DAYS } from './words.js';
 const HEX_KEY = /^[0-9a-f]{32}$/;
 const HASH = /^[0-9a-f]{64}$/;
 const SHOP_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
-// The same letters and marks as sites/dock/facts.mjs.
-export const NOT_IN_NAMES = /[^\p{L}\p{M}\p{N} &'’.,()/#+-]/gu;
-// Two names that look the same to a reader count as one, by the same rule as there.
-const asRead = (name) => name.normalize('NFKC').toLowerCase().trim().replace(/ +/g, ' ');
 const PATIENCE_MS = 20_000;
 
 const refuse = (field, reason) => ({ ok: false, field, reason });
@@ -64,7 +61,8 @@ export function checkShops({ me, shops, miles }) {
     for (const [field, value] of Object.entries({ name, town })) {
       const typed = String(value ?? '').trim();
       if (!typed) errors[`${id}.${field}`] = field === 'name' ? 'Type the name of the shop.' : 'Type its town.';
-      else if (typed.length > 60 || typed.search(NOT_IN_NAMES) >= 0) errors[`${id}.${field}`] = "Use up to 60 letters, digits and simple marks like & ' . -";
+      else if (field === 'name' && !isName(typed)) errors[`${id}.name`] = "Type only its name: at most 7 words of letters, digits and simple marks like & ' . -";
+      else if (field === 'town' && !isTown(typed)) errors[`${id}.town`] = 'Type only the town: at most 5 words, and no digits.';
       else if (field === 'name' && names.has(asRead(typed))) errors[`${id}.name`] = 'Another shop in this ride has this name. Make them different.';
       if (field === 'name') names.add(asRead(typed));
     }
@@ -88,6 +86,7 @@ export function checkShops({ me, shops, miles }) {
 export function createRide({ fetch, keep, drafts, address, cost, changed = () => {} }) {
   let now = {};
   let latest = 0;
+  let readFor = null;
   const nameOf = ({ id, as }) => `${id}.${as}`;
   const tell = (more) => { now = { ...now, ...more }; changed(now); };
   // Another tab of this browser can hold the same ride and may have sealed it. So read what is kept again right before each use.
@@ -400,14 +399,18 @@ export function createRide({ fetch, keep, drafts, address, cost, changed = () =>
 
   // Only the agent that compares shops gets these words. Another shop typed them, so the agent that can act must not read them.
   function houseRules() {
-    const { ride, deal, me, typed } = now;
+    const { ride, deal, me, typed, status, record } = now;
     if (!ride) return noRide();
-    if (!deal?.terms) return refuse('deal', 'There is no deal yet.');
+    if (!deal?.terms) return refuse('deal', status === 'deal' ? 'The small shops answer first.' : ['open', 'sealed'].includes(status) ? 'There is no deal yet.' : 'There is no deal.');
+    readFor = nameOf(record);
     // In a sample ride only the visitor's shop has its rules here. The others have theirs on their own sites.
     const own = String(typed.houseRules ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
     const shops = ride.sample ? [{ name: me.name, rules: own }].filter(({ rules }) => rules.length) : deal.houseRules.map(({ name, rules }) => ({ name, rules }));
     return shops.length || ride.sample ? { ok: true, shops } : refuse('houseRules', 'No shop in this deal wrote house rules.');
   }
+
+  // An answer about house rules belongs to the ride that was open when the agent read them. Asked once, it is forgotten.
+  const rulesReadFor = () => { const name = readFor; readFor = null; return name; };
 
   const rides = () => Object.entries(keep.all()).map(([id, { shop, sample, started }]) => ({ id, shop: shop ?? null, sample: Boolean(sample), started }))
     .sort((a, b) => b.started - a.started);
@@ -415,7 +418,7 @@ export function createRide({ fetch, keep, drafts, address, cost, changed = () =>
 
   return {
     methods: { startRide, openRide, rideState, houseRules, checkTyped, sealTyped, approve, cancel, slip },
-    page: { type, refresh, leave, forget, tryAgain, lookAs, rides, lastOpen: () => (keep.get(drafts.get('open')) ? drafts.get('open') : null) },
+    page: { type, refresh, leave, forget, tryAgain, lookAs, rides, rulesReadFor, lastOpen: () => (keep.get(drafts.get('open')) ? drafts.get('open') : null) },
     now: () => now,
   };
 }

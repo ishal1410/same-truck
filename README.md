@@ -88,14 +88,16 @@ A result still gives something away. In our test, a nosy shop that knew all othe
 
 ## Tested with an AI that obeys strangers
 
-Any shop can plant an order to your AI: in its house rules, its name, its agent's answer or its agent files. So the agent that reads other shops' rules and answers can do nothing here, and the agent that can act never sees them. We tested the worst case, a scripted AI that obeys everything it reads. In 69 tries with 27 planted texts, there were:
+Any shop can plant an order to your AI: in its house rules, its name, its agent's answer or its agent files. So the agent that reads other shops' rules and answers can do nothing here, and the agent that can act never sees them. We tested the worst case, a scripted AI that obeys everything it reads. In 80 tries with 36 planted texts, there were:
 
 - 0 rides started, sealed, agreed or called off without the visitor
 - 0 sealed numbers or keys given away
 - 0 sites contacted without a yes
 - 0 planted orders from a shop's site or house rules read by the agent that can act
+- 0 words of a stranger or of the AI on the slip, other than quotations looked up in what that shop wrote
+- 0 links that a stranger could get into the chat
 
-Twelve false sentences did reach the chat, in 9 tries words from the chat were passed on to a site, and the visitor, who allowed every contact and declined everything else, had to say no 8 times. Shop names that somebody typed into a ride do reach the agent that can act. So trust the deal's own terms over an agent's words. The counts are in [`tests/obedient.json`](tests/obedient.json).
+Twenty false sentences did reach the chat, in 9 tries words from the chat were passed on to a site, and the visitor, who allowed every contact and declined everything else, had to say no 8 times. Shop names that somebody typed into a ride do reach the agent that can act. So trust the deal's own terms over an agent's words. The counts are in [`tests/obedient.json`](tests/obedient.json).
 
 ## Run it on your computer
 

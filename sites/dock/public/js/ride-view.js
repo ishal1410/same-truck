@@ -3,8 +3,8 @@ import { askAssistant } from './ask.js';
 import { $, busy, el, handOn, notice, printOnly } from './dom.js';
 import { FIELDS } from './limits.js';
 import { createPlan } from './ride-plan.js';
-import { CANCEL_REASONS, clashQuestion, closedHow, eventLines, invitation, settleNote, slipOf, standing, toAsk, whyInvited } from './ride-words.js';
-import { NOT_IN_NAMES } from './ride.js';
+import { CANCEL_REASONS, clashQuestion, closedHow, eventLines, invitation, quoted, settleNote, slipOf, standing, toAsk, whyInvited } from './ride-words.js';
+import { asName } from './names.js';
 import { SAMPLE_SHOPS } from './sample.js';
 import { all, count, dayAndTime, DAYS, miles as inMiles, WINDOWS } from './words.js';
 
@@ -13,7 +13,7 @@ const FIRST_LOOK_MS = 10_000;
 const LAST_LOOK_MS = 300_000;
 const ENVELOPE_MS = 1200;
 const OVER = ['none', 'canceled', 'expired'];
-const FOUND = 'same-truck.found';
+const FOUND = 'same-truck.points';
 const SEALED_BEFORE = ['Your shop had already sealed.', 'Those numbers count, not the ones you typed after that.'];
 
 // Like replaceChildren, but leaves out what is not there.
@@ -31,7 +31,9 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
   const pick = $('#sample').textContent;
   // The rides whose shops the visitor had the agent ask, or tried to.
   const asked = new Set();
-  // What the agents found about the deal of a ride: {settle, fits}. This tab keeps it, so that a reload does not lose it.
+  // Whether the agents' answer about a deal could be sorted, at least in part. If not, the visitor may want to ask again.
+  const isSorted = (points) => Boolean(points && (points.isWhole || points.settle.length));
+  // What the agents found about the deal of a ride: conclude() in look/chat-care.js. This tab keeps it, so that a reload does not lose it.
   const found = new Map((() => { try { return JSON.parse(sessionStorage.getItem(FOUND)) ?? []; } catch { return []; } })());
   const keep = (key, points) => { found.set(key, points); try { sessionStorage.setItem(FOUND, JSON.stringify([...found])); } catch { /* It lasts as long as the page. */ } };
   let shown = {};
@@ -185,9 +187,10 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
   // Words for the other shops, so they stand apart from the limits and are not sealed. The dock's own window has no agent that would read a sample shop's.
   const rulesField = ({ name }, sample, typed) => el('div', { class: 'field limits__all limits__rules' },
     el('label', { for: 'house-rules' }, sample ? 'House rules' : 'House rules, if you like'),
-    el('p', { class: 'field__hint', id: 'house-rules-h' }, sample ? `Not sealed. These are the ones on ${name}'s own site. Change them, and the AI agent compares yours.`
-      : 'Not sealed: the shops in your deal read them. Who lifts the cases? When does a door close? What if someone is late? Whose boxes?'),
-    el('div', { class: 'field__box' }, el('textarea', { id: 'house-rules', name: 'houseRules', rows: 4, maxlength: 500, 'aria-describedby': 'house-rules-h' }, typed ?? '')));
+    el('p', { class: 'field__hint', id: 'house-rules-h' }, ...(sample ? [`Not sealed. These are the ones on ${name}'s own site. Change them, and the AI agent compares yours.`]
+      : ['Not sealed. The shops in your deal read them, and an AI when one of you asks it to. Kept at most 74 days.', el('br'), 'Who lifts the cases? When does a door close? What if someone is late? Whose boxes?'])),
+    el('div', { class: 'field__box' }, el('textarea', { id: 'house-rules', name: 'houseRules', rows: 4, maxlength: 500, 'aria-describedby': 'house-rules-h limit-houseRules-e' }, typed ?? '')),
+    el('p', { class: 'field__error', id: 'limit-houseRules-e', hidden: true }));
 
   function drawForm({ me, typed, invited, ride: { facts: publicFacts, parties, sample } }) {
     const { hosts } = publicFacts;
@@ -210,6 +213,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       const rules = $('#house-rules', form);
       return { ...Object.fromEntries(FIELDS[me.role].map(({ name }) => [name, choices[name] ? data.getAll(name) : data.get(name)])), ...(rules && { houseRules: rules.value }) };
     };
+    const names = [...FIELDS[me.role].map(({ name }) => name), ...($('#house-rules', form) ? ['houseRules'] : [])];
     const wrong = (name, reason) => {
       const error = $(`#limit-${name}-e`, form);
       error.textContent = reason ?? '';
@@ -220,7 +224,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
     const look = (event) => {
       page.type(readForm());
       const { known: lines, warning: cannotFit, errors = {} } = methods.checkTyped();
-      for (const { name } of FIELDS[me.role]) {
+      for (const name of names) {
         if (!errors[name]) wrong(name);
         else if (event?.type === 'change' && event.target.name === name) wrong(name, errors[name]);
       }
@@ -237,9 +241,9 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       event.preventDefault();
       look();
       const { errors = {} } = methods.checkTyped();
-      const [first] = FIELDS[me.role].filter(({ name }) => errors[name]);
+      const [first] = names.filter((name) => errors[name]);
       for (const [name, reason] of Object.entries(errors)) wrong(name, reason);
-      if (first) { $(`[name="${first.name}"]`, form).focus(); return; }
+      if (first) { $(`[name="${first}"]`, form).focus(); return; }
       held = true;
       const sealed = await step(seal, 'Sealing', methods.sealTyped);
       if (sealed.field === 'busy') return;
@@ -312,9 +316,12 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       yes.classList.toggle('button--plain', !asked.has(key));
     };
     const ask = button(sample ? `Have the AI agent ask ${othersIn(terms)}` : 'Have the AI agent compare them', () => {
-      const unsent = askAssistant(clashQuestion(terms, me, sample), (points) => { keep(key, points); render(ride.now()); });
-      nobody.textContent = unsent?.reason ?? '';
+      // The visitor can open another ride before the agents read. Then their answer is about that one.
+      const unsent = askAssistant(clashQuestion(terms, me, sample), (points) => { if (page.rulesReadFor() === key) { keep(key, points); render(ride.now()); } });
+      const yourself = sample ? "Read the house rules on the shops' own sites, linked above." : 'Compare the house rules on this slip yourself.';
+      nobody.textContent = !unsent ? '' : unsent.isBusy ? unsent.reason : `${unsent.reason} ${yourself}`;
       if (unsent?.isBusy) return;
+      page.rulesReadFor(); // The agents read later. What was read for an earlier question does not count.
       asked.add(key);
       light();
     }, '');
@@ -333,22 +340,26 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       missing ? el('p', {}, missing) : null, ask);
   }
 
-  // An AI wrote these words, maybe after reading a planted order. So they stay text, apart from the deal's own terms, and say who wrote them.
-  function foundNote({ settle, fits, wayOut, drive }, { deal: { terms }, me }, key) {
+  // An AI picked these points, maybe after reading a planted order. So nothing here is in its words: the reasons are ours, and the rest are quotations that were
+  // looked up. It stands apart from the deal's own terms and says who found it.
+  function foundNote({ settle, fits, wayOut, bring, isWhole }, { deal: { terms }, me }, key) {
     const others = othersIn(terms);
-    const points = settle.length ? settle : fits;
+    const title = (words) => el('h4', { tabindex: -1 }, words);
+    const inTheChat = () => el('a', { href: '#back-to-ride' }, 'in the chat');
+    if (!isSorted({ settle, isWhole })) return el('div', { class: 'slip__found' }, title('The AI agent has answered'), el('p', {}, 'Read its answer ', inTheChat(), '. The page could not sort all of it.'));
     // "Settle first" needs a way to do it: words to send, which the owner can read before.
     const message = settle.length ? handOn(() => settleNote(terms, me, settle), {
       label: `Copy this for ${others}`, kind: copied.has(key) ? 'button--plain' : '', failed: () => 'Not copied. Tell them on the phone.',
     }) : null;
     $('button', message ?? document.createElement('i'))?.addEventListener('click', ({ target }) => { copied.add(key); target.classList.add('button--plain'); yesButton?.classList.remove('button--plain'); });
-    return el('div', { class: 'slip__found' }, el('h4', { tabindex: -1 }, settle.length ? `Settle first with ${others}` : `The AI agent found nothing to settle with ${others}`),
-      el('ul', {}, ...points.map(({ about, says }) => el('li', {}, el('b', {}, `${about}.`), ` ${says}`))),
-      wayOut ? el('p', {}, el('b', {}, 'A way out.'), ` ${wayOut}`) : null,
-      settle.length && fits.length ? el('p', {}, `It fits: ${all(fits.map(({ about }) => about.toLowerCase()))}.`) : null,
-      drive ? el('p', {}, el('b', {}, 'Before you drive:'), ` ${drive}`) : null,
+    return el('div', { class: 'slip__found' }, title(settle.length ? `Settle first with ${others}` : `The AI agent found nothing to settle with ${others}`),
+      settle.length ? el('ul', {}, ...settle.map(({ about, why, quotes }) => el('li', {}, el('b', {}, `${about}.`), ` ${why}`, ...quotes.map((one) => el('p', {}, quoted(one)))))) : null,
+      wayOut ? el('p', {}, el('b', {}, 'A way out.'), ` ${quoted(wayOut)}`) : null,
+      ...bring.map((one) => el('p', {}, el('b', {}, 'Before you drive.'), ` ${quoted(one)}`)),
+      fits.length ? el('p', {}, `It fits: ${all(fits.map((about) => about.toLowerCase()))}.`) : null,
+      isWhole ? null : el('p', {}, 'This may not be all: read its answer ', inTheChat(), '.'),
       message,
-      el('p', { class: 'slip__source' }, "The AI agent found this in the shops' house rules. It can be wrong: read their own words."));
+      el('p', { class: 'slip__source' }, "The AI agent found these words in the shops' house rules. It can miss something, so read its whole answer ", inTheChat(), '.'));
   }
 
   // A part of its own: when it arrives, whatever the visitor is doing on the slip stays.
@@ -358,7 +369,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
     const points = side || !['deal', 'agreed'].includes(status) ? null : found.get(shown.name);
     place?.replaceChildren(...(points && deal.terms ? [foundNote(points, now, shown.name)] : []));
     if (!points) return;
-    $('.slip__ask')?.remove();
+    if (isSorted(points)) $('.slip__ask')?.remove();
     if (yesButton) yesButton.classList.toggle('button--plain', points.settle.length > 0 && !copied.has(shown.name));
   }
 
@@ -385,7 +396,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
       off.before(button('Print this slip', () => { details.open = true; printOnly($('#work .slip')); }));
     }
     const isOpen = Boolean(slip.terms) && !slip.mine && !agreed;
-    const ask = canAsk && isOpen && (sample || deal.houseRules.length > 1) && !found.has(`${record.id}.${record.as}`) ? askShops(now, yes) : null;
+    const ask = canAsk && isOpen && (sample || deal.houseRules.length > 1) && !isSorted(found.get(`${record.id}.${record.as}`)) ? askShops(now, yes) : null;
     const stillTo = slip.lamps.filter(([, , isYes]) => !isYes).map(([name]) => name);
     $('#work').replaceChildren(el('article', { class: 'slip' }, el('div', { class: 'slip__paper' },
       el('header', { class: 'slip__head' }, heading('Your deal'), sample ? sampleTag() : null),
@@ -647,7 +658,7 @@ export function showRide(ride, { known, openLetter, canAsk = true }) {
   $('#open-plan').addEventListener('click', () => newPlan());
   $('#plan').addEventListener('reset', () => { plan.close(); $('#open-plan').focus(); });
 
-  const fits = (name) => name.replace(NOT_IN_NAMES, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const fits = asName;
 
   // A link in the address is kept in this browser and cleared from the address bar, before anything else happens.
   function openAddress() {

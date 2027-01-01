@@ -25,7 +25,7 @@ export class AssistantMount {
    * What each action did, for the line under every answer.
    */
   static DOES = {
-    find_neighbors: "the stores", work_out_cost: "the cost", get_ride: "this ride", get_letter: "the letter", read_house_rules: "the house rules in this ride",
+    find_neighbors: "the stores", work_out_cost: "the cost", get_ride: "this ride", get_letter: "the letter", read_house_rules: "the ride on this page",
     start_ride: "started a ride", seal_limits: "sealed your limits", approve_deal: "said yes for you", cancel_ride: "called it off",
   };
 
@@ -295,7 +295,7 @@ export class AssistantMount {
         "The truck stops at": `${truckStop.name} in ${truckStop.town}, on ${all(days)}`,
         "Between them": `${args.roadMiles} ${args.roadMiles === 1 ? "mile" : "miles"} by road, one way`,
         "You answer for": [truckStop, smallShop].find(({ id }) => id === me).name,
-        "The dock stores": "All of this, and your limits once you seal them. Everyone with a link to this ride can read the names, towns, days and miles.",
+        "The dock stores": "All of this, your limits once you seal them, and your house rules if you write any. Everyone with a link to this ride can read the names, towns, days and miles.",
         ...keeps, ...open,
       };
     },
@@ -306,7 +306,8 @@ export class AssistantMount {
       ];
       const open = sample ? "" : houseRules.trim();
       return {
-        "Your shop": you, ...Object.fromEntries(numbers), ...(open ? { "Not sealed: your house rules, for the shops in your deal": open } : {}),
+        "Your shop": you, ...Object.fromEntries(numbers),
+        ...(open ? { "Not sealed: your house rules": open, "Who reads them": "The shops in your deal, and an AI when one of you has it compare them. The dock keeps them at most 74 days." } : {}),
         ...(before.length ? { "Before you seal": before.join(" ") } : {}),
       };
     },

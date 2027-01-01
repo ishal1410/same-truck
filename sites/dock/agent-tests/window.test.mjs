@@ -109,8 +109,8 @@ function pageOf({ sessionId, targetInfo }) {
   const page = {
     sessionId, context: targetInfo.browserContextId, closed: false, tell,
     run: (code) => evaluate(`(async () => { const $ = (s) => document.querySelector(s); ${code} })()`),
-    async until(condition) {
-      for (let i = 0; i < 200; i++) { if (await page.run(`return !!(${condition})`).catch(() => false)) return; await pause(50); }
+    async until(condition, times = 200) {
+      for (let i = 0; i < times; i++) { if (await page.run(`return !!(${condition})`).catch(() => false)) return; await pause(50); }
       assert.fail(`never came true: ${condition}\n${await page.words()}`);
     },
     words: () => page.run('return document.body.innerText'),
@@ -167,7 +167,8 @@ async function person(address = PLUM) {
     return page;
   };
   const chat = await visit(address);
-  await chat.until('window.call');
+  // The first page of a cold browser can take longer than ten seconds when the computer is short of memory.
+  await chat.until('window.call', 800);
   const windows = () => [...pages.values()].filter((page) => page.context === browserContextId && page !== chat && !page.closed && !page.visited);
   const me = {
     chat,

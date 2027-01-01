@@ -392,6 +392,8 @@ test('an agent and the buttons share one page object', async () => {
   assert.match(await text('#sum-slip'), /\$59\.7[12]/);
   await run("const { App } = await import('/js/app.js'); App.page.workOutCost({ cases: 24, miles: 15.5, feeCents: 200 });");
   assert.equal(await run("return $('#sum-order').value + ' ' + $('#sum-fee').value"), '840 2.00', 'a sum without the order value leaves the typed one alone');
+  await run("$('#sum-today').value = '900'; const { App } = await import('/js/app.js'); App.page.workOutCost({ cases: 30, miles: 15.5, feeCents: 200 });");
+  assert.deepEqual(await run("return ['cases', 'order', 'today'].map((field) => $(`#sum-${field}`).value)"), ['30', '', ''], 'dollars that were typed for another number of cases go');
 });
 
 test('every width: readable, reachable by keyboard, nothing cut off; pictures', async () => {

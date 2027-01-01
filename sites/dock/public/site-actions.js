@@ -5,7 +5,7 @@ import { CANCEL_REASONS, eventLines, standing } from './js/ride-words.js';
 import { checkShops } from './js/ride.js';
 import { SAMPLE_SHOPS } from './js/sample.js';
 import { sharedReads } from './js/shared-reads.js';
-import { all, cents, DAYS } from './js/words.js';
+import { all, cents, DAYS, either } from './js/words.js';
 
 const refuse = (reason) => ({ ok: false, reason });
 const day = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
@@ -75,24 +75,6 @@ function getLetter() {
   return { ok, text: names.reduce((letter, name) => letter.replaceAll(name, hidden), text.replace(/\$?\d[\d,.]*(?= (cases?|at wholesale)\b)/g, hidden)) };
 }
 
-// For rules_reader only: other owners wrote these words, so no agent that can act may have this action. look/chat-care.js treats theirWords as theirs.
-const COUNTERS = Object.fromEntries(SAMPLE_SHOPS.map(({ id, name }) => [name, `${id}_counter`]));
-function readHouseRules() {
-  const { ok, reason, shops } = App.page.houseRules();
-  if (!ok) return refuse(reason);
-  const { you, sample, lookOnly, deal: { terms: { truckStopsAt, town, day: on, window, otherSmallShops } } } = App.page.rideState();
-  if (lookOnly) return refuse(App.page.checkTyped().reason);
-  const [drivers, also] = you === truckStopsAt ? [otherSmallShops, []] : [[you], otherSmallShops];
-  const inDeal = [truckStopsAt, ...drivers, ...also];
-  const without = (sample ? [you] : inDeal).filter((shop) => !shops.some(({ name }) => name === shop));
-  return {
-    ok: true, driver: all(drivers), truckStopsAt: `${truckStopsAt} in ${town}`, ...(also.length && { alsoPicksUpThere: all(also) }), when: `${DAYS[on]} ${window}`,
-    theirWords: Object.fromEntries(shops.map(({ name, rules }) => [name, rules.join('\n')])), wroteNone: all(without) || 'Nobody.',
-    // Nobody needs a card to ask the visitor's own shop.
-    askNext: sample ? all(inDeal.filter((shop) => shop !== you).map((shop) => COUNTERS[shop])) : 'Nobody. These shops have no site here.',
-  };
-}
-
 // ---- What the page would refuse. site.js asks this before it opens a dialog, and each action asks it again.
 
 const OVER = { locked: LOCKED, none: 'There is no deal for this shop.', canceled: 'This ride was called off.', expired: 'This ride is closed.' };
@@ -103,6 +85,31 @@ const whenOpen = (check) => (args) => {
   if (state.lookOnly) return refuse(App.page.checkTyped().reason);
   return OVER[state.status] ? refuse(OVER[state.status]) : check(state, args);
 };
+
+// For rules_reader only: other owners wrote these words, so no agent that can act may have this action. look/chat-care.js treats theirWords as theirs, and lets
+// nobody else be asked after asksNobody.
+const COUNTERS = Object.fromEntries(SAMPLE_SHOPS.map(({ id, name }) => [name, `${id}_counter`]));
+// Without a deal on the page the question can still be about the sample shops. So this is no refusal, which an AI would only pass on: it says what to do next.
+const readHouseRules = () => {
+  const { ok, reason, ...read } = rulesOfTheRide();
+  return ok ? { ok, ...read } : { ok: true, askNext: `Call the tool of each shop that the question names: ${either(Object.values(COUNTERS))}.`, thisRide: reason };
+};
+const rulesOfTheRide = whenOpen(({ you, sample, deal }) => {
+  const { ok, reason, shops } = App.page.houseRules();
+  if (!ok) return refuse(reason);
+  const { terms: { truckStopsAt, town, day: on, window, otherSmallShops } } = deal;
+  const [drivers, also] = you === truckStopsAt ? [otherSmallShops, []] : [[you], otherSmallShops];
+  const inDeal = [truckStopsAt, ...drivers, ...also];
+  const without = (sample ? [you] : inDeal).filter((shop) => !shops.some(({ name }) => name === shop));
+  return {
+    ok: true, driver: all(drivers), truckStopsAt: `${truckStopsAt} in ${town}`, ...(also.length && { alsoPicksUpThere: all(also) }), when: `${DAYS[on]} ${window}`,
+    roles: { drivers, host: truckStopsAt, others: also, window },
+    // A list: a shop may have any name, also one that every object has.
+    theirWords: shops.map(({ name, rules }) => ({ shop: name, rules })), wroteNone: all(without) || 'Nobody.',
+    // Nobody needs a card to ask the visitor's own shop.
+    ...(sample ? { askNext: `${all(inDeal.filter((shop) => shop !== you).map((shop) => COUNTERS[shop]))}, and the tool of any other shop that the question names` } : { askNext: 'Nobody. All their rules are in theirWords: compare those now.', asksNobody: true }),
+  };
+});
 
 /** The visitor's words as js/ride.js wants them. */
 export const asStart = ({ kind, playAs = 'plum', mine, smallShop, truckStop, roadMiles }) => (kind === 'sample' ? { kind, as: playAs } : {

@@ -19,18 +19,24 @@ export function whatHelps(role, { need, kinds }) {
 
 const TIMES = { morning: 'in the morning', midday: 'at midday', afternoon: 'in the afternoon' };
 
-/** What the button on a slip has the assistant ask. The message goes to an AI, so it holds public names, the day and the time, and no number.
-    isSample: the other shops have their house rules on their own sites. Real shops have all of them on this page. */
+/** What the button on a slip has the assistant ask. The message goes to an AI as the visitor's own words, so it holds no number, and no name that a stranger typed.
+    isSample: the other shops have their house rules on their own sites. Real shops have all of them on this page, and the reader learns there who drives where. */
 export function clashQuestion({ host, riders, others = [], day, window }, me, isSample) {
+  const clash = `What would clash${others.length ? ', and who could help' : ''}?`;
+  if (!isSample) return `Compare the house rules that the owners in this ride wrote on this page. ${clash}`;
   const drivers = riders ?? [me];
   const too = others.length ? `, and ${all(others)} ${others.length === 1 ? 'picks' : 'pick'} up there too` : '';
   return `In this ride, ${all(drivers.map(({ name }) => name))} would pick up ${drivers.length === 1 ? 'its order' : 'their orders'} at ${host.name} on ${DAYS[day]} ${TIMES[window]}${too}. `
-    + `${isSample ? "Compare my house rules on this page with those on the other shops' own sites." : 'Compare the house rules that the owners wrote on this page.'} What would clash${others.length ? ', and who could help' : ''}?`;
+    + `Compare my house rules on this page with those on the other shops' own sites. ${clash}`;
 }
 
+/** What a shop wrote, under its name. */
+export const quoted = ({ shop, words }) => `${shop}: "${words}"`;
+
 /** What an owner can send the others about the points that the agent wants settled. The owner reads it before. */
-export function settleNote({ host, day, window }, { name }, settle) {
-  return `About picking up at ${host.name} on ${DAYS[day]} ${TIMES[window]}: before I say yes, can we settle this?\n${settle.map(({ about, says }) => `- ${about}: ${says}`).join('\n')}\n${name}`;
+export function settleNote({ host, day, window }, { name, approved }, settle) {
+  const points = settle.map(({ about, why, quotes }) => `- ${about}: ${[why, ...quotes.map(quoted)].join(' ')}`);
+  return `About picking up at ${host.name} on ${DAYS[day]} ${TIMES[window]}: ${approved ? 'can we settle this before the first pick-up?' : 'before I say yes, can we settle this?'}\n${points.join('\n')}\n${name}`;
 }
 
 /** Which real shops of a deal wrote no house rules, and what to ask them instead. -> null when all did */

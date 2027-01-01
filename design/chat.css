@@ -62,6 +62,8 @@
 #agent-app .ns-rich :is(table, .ns-chart-data) { font-size: 1rem; }
 #agent-app .ns-rich th { background: var(--lilac); }
 #agent-app .ns-rich pre { background: #fff; }
+/* The line that code writes under every answer: look/chat-care.js. */
+#agent-app .ns-msg.bot > p:last-child > code:only-child { display: block; padding-top: 8px; border-top: 2.5px dotted var(--edge); background: none; font: inherit; font-size: .9375rem; line-height: 1.4; }
 
 /* Working: the same three bulbs as a busy button */
 #agent-app .ns-turn-status { color: var(--ink); }

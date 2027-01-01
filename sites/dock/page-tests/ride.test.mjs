@@ -139,7 +139,7 @@ test('house rules go along with the limits; the agent that can act hears who wro
   assert.doesNotMatch(JSON.stringify(fern.rideState()), /shuts|Knock|lift/);
   assert.deepEqual(fern.rideState().deal.houseRulesFrom, ['Mill Street Market', 'Fern Grocery']);
   assert.deepEqual(fern.houseRules(), { ok: true, shops: words });
-  assert.equal(mill.houseRules().ok, false, 'the small shop answers first');
+  assert.deepEqual(mill.houseRules(), { ok: false, field: 'deal', reason: 'The small shops answer first.' });
   await sayYes(fern);
   await mill.refresh();
   assert.deepEqual(mill.houseRules().shops, words);
@@ -159,15 +159,35 @@ test('when there are no house rules to read, the reason is said', async () => {
   await fern.refresh();
   assert.match(fern.houseRules().reason, /No shop in this deal wrote house rules\./);
   assert.deepEqual(fern.rideState().deal.houseRulesFrom, []);
+  await fern.cancel({ reason: 'road' });
+  assert.match(fern.houseRules().reason, /There is no deal\./);
 });
 
-test('house rules that the dock refuses leave the form as it was', async () => {
+test('the page remembers for which ride the house rules were read last, once', async () => {
+  const { fern } = await two(wrote);
+  await fern.refresh();
+  assert.equal(fern.rulesReadFor(), null);
+  fern.houseRules();
+  const { id, as } = fern.now().record;
+  assert.equal(fern.rulesReadFor(), `${id}.${as}`);
+  assert.equal(fern.rulesReadFor(), null, 'an answer counts only when the rules were read for it');
+});
+
+test('house rules that are too long are named before anything is sealed, and the form stays as it was', async () => {
   const { fern } = await two();
-  const typed = small({ houseRules: 'x'.repeat(501) });
-  assert.deepEqual(await seal(fern, typed), { ok: false, field: 'houseRules', reason: 'Must be at most 500 letters in ten lines.' });
+  const typed = small({ houseRules: 'Knock hard.\n'.repeat(11) });
+  for (const houseRules of ['x'.repeat(501), typed.houseRules]) {
+    fern.type({ ...typed, houseRules });
+    assert.deepEqual(fern.checkTyped().errors, { houseRules: 'House rules: at most ten lines and 500 letters.' });
+  }
+  assert.deepEqual(await seal(fern, typed), { ok: false, field: 'houseRules', reason: 'House rules: at most ten lines and 500 letters.' });
+  fern.type(small({ houseRules: `${'Knock hard.\n\n'.repeat(10)}\n` }));
+  assert.equal(fern.checkTyped().ok, true, 'empty lines do not count');
+  fern.type(typed);
   assert.equal(fern.now().status, 'open');
   assert.deepEqual(fern.now().typed, typed);
-  assert.equal(fern.checkTyped().houseRules, typed.houseRules, 'for the dialog that asks before sealing');
+  fern.type(small({ houseRules: 'Knock hard.' }));
+  assert.equal(fern.checkTyped().houseRules, 'Knock hard.', 'for the dialog that asks before sealing');
 });
 
 test('the server\'s hash of the terms, which gives the case count away, stays out of what agents read', async () => {

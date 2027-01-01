@@ -30,6 +30,12 @@ function read({ name, before }, typed) {
   return /^\d+(\.\d{0,2})?$/.test(text) ? Math.round(Number(text) * 100) : NaN;
 }
 
+// The dock takes no more either: sites/dock/facts.mjs.
+const areTooLong = (rules = '') => {
+  const lines = rules.split('\n').map((line) => line.trim()).filter(Boolean);
+  return lines.length > 10 || lines.join('\n').length > 500;
+};
+
 // -> {ok:true, limits} or {ok:false, field, reason, errors:{every wrong field: reason}}
 export function readTyped(role, typed = {}) {
   const limits = Object.fromEntries(FIELDS[role].map((field) => [field.name, isPicked(field) ? typed[field.name] ?? [] : read(field, typed[field.name])]));
@@ -39,7 +45,8 @@ export function readTyped(role, typed = {}) {
     errors[checked.field] = FIELDS[role].find(({ name }) => name === checked.field).wrong;
     limits[checked.field] = { days: ['mon'], windows: ['midday'] }[checked.field] ?? 1;
   }
-  const field = FIELDS[role].find(({ name }) => errors[name])?.name;
+  if (areTooLong(typed.houseRules)) errors.houseRules = 'House rules: at most ten lines and 500 letters.';
+  const [field] = [...FIELDS[role].map(({ name }) => name), 'houseRules'].filter((name) => errors[name]);
   return field ? { ok: false, field, reason: errors[field], errors } : { ok: true, limits: checkLimits(role, limits).limits };
 }
 

@@ -37,7 +37,7 @@ test('a real ride: two trucks, four small shops, six browsers, from the neighbor
   await days('truck1', 'Tue');
   await starter.type('small1.name', 'Selden <i>Grocery</i>');
   await starter.press('Start the ride');
-  assert.match(await starter.text('#plan-small1-name-e'), /Use up to 60 letters/);
+  assert.match(await starter.text('#plan-small1-name-e'), /Type only its name: at most 7 words/);
   await starter.type('small1.name', 'jamboree foods');
   await starter.press('Start the ride');
   assert.equal(await starter.text('#plan-small1-name-e'), 'Another shop in this ride has this name. Make them different.');
@@ -243,7 +243,7 @@ const lines = async (visitor, place) => (await visitor.text(place)).replace(/\s*
 
 test('house rules stand beside the sealed limits, marked as not sealed; the shops in the deal read them on the slip', async () => {
   const { fern, mill } = await twoShops({ fern: 'Somebody has to help me lift.\nCall the store if I am late.', mill: 'Back door shuts at two <b>sharp</b>.' }, async (visitor) => {
-    assert.match(await lines(visitor, '.limits__rules'), /^House rules, if you like\nNot sealed: the shops in your deal read them\. Who lifts the cases\?/);
+    assert.match(await lines(visitor, '.limits__rules'), /^House rules, if you like\nNot sealed\. The shops in your deal read them, and an AI when one of you asks it to\. Kept at most 74 days\.\nWho lifts the cases\?/);
     await visitor.shot('rules-form', '#work');
   });
   const rules = ['House rules', 'Mill Market', 'Back door shuts at two <b>sharp</b>.', 'Fern Grocery, you', 'Somebody has to help me lift.', 'Call the store if I am late.'].join('\n');
@@ -269,15 +269,15 @@ test('the AI agent is asked to compare the rules of real shops, and what it foun
   const lit = () => fern.run("return [...document.querySelectorAll('.slip button')].filter((e) => e.checkVisibility() && !e.className.includes('button--')).map((e) => e.textContent)");
   assert.deepEqual(await lit(), ['Have the AI agent compare them']);
   await fern.press('Have the AI agent compare them');
-  assert.match(await fern.text('.slip__ask [role=status]'), /^The assistant is not running\./);
+  assert.equal(await fern.text('.slip__ask [role=status]'), 'The assistant is not running. Compare the house rules on this slip yourself.');
   // A chat like the kit's, without its AI
   await fern.run("window.sent = []; $('[data-ns-slot=chat]').innerHTML = '<input id=ns-input><button id=ns-send>Send</button>'; $('#ns-send').onclick = () => window.sent.push($('#ns-input').value)");
   await fern.press('Have the AI agent compare them');
   const [question] = await fern.run('return window.sent');
-  assert.match(question, /^In this ride, Fern Grocery would pick up its order at Mill Market on Tuesday (at midday|in the afternoon)\. Compare the house rules that the owners wrote on this page\. What would clash\?$/);
+  assert.equal(question, 'Compare the house rules that the owners in this ride wrote on this page. What would clash?');
   assert.deepEqual(await lit(), ['Say yes']);
-  await fern.run(`const { hear } = await import('/js/ask.js'); hear(${JSON.stringify(question)}, { settle: [{ about: 'Lifting', says: 'Nobody helps the driver.' }], fits: [], wayOut: null, drive: 'Bring boxes.' })`);
-  assert.match(await lines(fern, '.slip__found'), /^Settle first with Mill Market\nLifting\. Nobody helps the driver\.\nBefore you drive: Bring boxes\.\nCopy this for Mill Market\n(Share\n)?The AI agent found this in the shops' house rules\. It can be wrong: read their own words\.$/);
+  await fern.run(`const [{ hear }, { App }] = await Promise.all([import('/js/ask.js'), import('/js/app.js')]); App.page.houseRules(); hear(${JSON.stringify(question)}, { settle: [{ about: 'Lifting', why: 'Nobody helps there.', quotes: [{ shop: 'Mill Market', words: 'You load your own cases.' }] }], fits: [], wayOut: null, bring: [], isWhole: true })`);
+  assert.match(await lines(fern, '.slip__found'), /^Settle first with Mill Market\nLifting\. Nobody helps there\.\nMill Market: "You load your own cases\."\nCopy this for Mill Market\n(Share\n)?The AI agent found these words in the shops' house rules\. It can miss something, so read its whole answer in the chat\.$/);
   assert.equal(await fern.run("return Boolean($('.slip__ask'))"), false);
   await fern.run("$('[data-ns-slot=chat]').replaceChildren()");
   await fern.shot('rules-found', '#work');

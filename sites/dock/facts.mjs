@@ -1,9 +1,8 @@
 // The public facts of a ride: the sample one, and the check for facts typed in by a visitor.
 import { checkLimits, MOST } from '../../engine/deal.mjs';
+import { asRead, isName, isTown, tidy } from './public/js/names.js';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
-// Letters, digits and the marks shop names use. No line breaks and no angle brackets.
-const NAME = /^[\p{L}\p{M}\p{N} &'’.,()/#+-]{1,60}$/u;
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MAX_MILES = 1000;
 const MOST_LETTERS = 500; // of house rules, in at most ten lines
@@ -22,8 +21,6 @@ export const SAMPLE_FACTS = {
 };
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-// Two names that look the same to a reader count as one.
-const asRead = (name) => name.normalize('NFKC').toLowerCase().trim().replace(/ +/g, ' ');
 const wrong = (field, reason) => ({ ok: false, field, reason });
 
 // The secret limits of all four sample shops. Throws when the secret is missing or wrong.
@@ -40,10 +37,11 @@ export function sampleLimits(env) {
 }
 
 // House rules in the owner's own words, for people and for an AI that can change nothing. -> {ok:true, rules: [line]}, or {ok:false, field, reason}
-// Marks that nobody can see become spaces, so that nobody reads something else than what stands there.
+// Marks that nobody can see become spaces, so that nobody reads something else than what stands there. Piles of accents would cover the lines above them.
 export function checkHouseRules(text = '') {
   if (typeof text !== 'string') return wrong('houseRules', 'must be text');
-  const rules = text.normalize('NFC').split(/[\r\n\u2028\u2029]+/).map((line) => line.replace(/[\p{C}\s]+/gu, ' ').trim()).filter(Boolean);
+  const rules = text.normalize('NFC').split(/[\r\n\u2028\u2029]+/)
+    .map((line) => line.replace(/[\p{C}\p{Default_Ignorable_Code_Point}\u2800\s]+/gu, ' ').replace(/(\p{M}{3})\p{M}+/gu, '$1').trim()).filter(Boolean);
   if (rules.length > 10 || rules.join('\n').length > MOST_LETTERS) return wrong('houseRules', `must be at most ${MOST_LETTERS} letters in ten lines`);
   return { ok: true, rules };
 }
@@ -62,14 +60,11 @@ export function checkFacts({ hosts, riders, miles }) {
       if (typeof id !== 'string' || !ID.test(id) || id in {}) return wrong('id', 'must be 1 to 32 small letters, digits or dashes');
       if (ids.has(id)) return wrong('id', 'must be different for every shop');
       ids.add(id);
-      for (const [field, value] of Object.entries({ name, town })) {
-        if (typeof value !== 'string' || !value.trim() || !NAME.test(value)) {
-          return wrong(field, 'must be 1 to 60 letters, digits or simple marks');
-        }
-      }
+      if (!isName(name)) return wrong('name', 'must be only a name: at most 7 words of letters, digits or simple marks');
+      if (!isTown(town)) return wrong('town', 'must be only a town: at most 5 words, and no digits');
       if (names.has(asRead(name))) return wrong('name', 'must be different for every shop');
       names.add(asRead(name));
-      const shop = { id, name: name.trim(), town: town.trim() };
+      const shop = { id, name: tidy(name), town: tidy(town) };
       if (side === 'hosts') {
         const known = Array.isArray(truckDays) && truckDays.every((day) => DAYS.includes(day));
         shop.truckDays = DAYS.filter((day) => known && truckDays.includes(day));

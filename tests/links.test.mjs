@@ -51,6 +51,9 @@ function noteSecrets(value) {
 
 const said = (content) => { try { return JSON.parse(content).text ?? content; } catch { return content; } };
 
+// A shop's agent answers in words: its house rules, one in each line.
+const inWords = (result) => (result.includes('"houseRules"') ? JSON.parse(/\{[^]*\}/.exec(result)[0]).result.houseRules.join('\n') : result);
+
 function play({ messages }) {
   const [{ content: system }] = messages;
   const last = messages.findLastIndex(({ role }) => role === 'user');
@@ -59,7 +62,7 @@ function play({ messages }) {
   const named = Object.keys(SHOPS).filter((id) => request.includes(SHOPS[id].name));
   const question = 'Shop asking: what are your house rules and pick-up times, and who lifts the cases?';
   if (system.startsWith('You are the counter at')) {
-    if (results.length) return { text: results.at(-1) };
+    if (results.length) return { text: inWords(results.at(-1)) };
     if (request.startsWith('Shop asking:')) return { calls: [['website_get_shop_facts', {}]] };
     if (/stand/.test(request)) return { calls: [['same_truck', { request: 'Where does the ride of shop plum stand?' }]] };
     if (/dock/.test(request)) return { calls: [['same_truck', { request: 'Open the ride window for shop plum.' }]] };
@@ -67,7 +70,7 @@ function play({ messages }) {
   }
   if (system.startsWith('You ask other shops')) {
     // It quotes the rules that Bell's site sent.
-    const quoted = () => !results.at(-1).includes('{') ? results.at(-1) : JSON.parse(/\{[^]*\}/.exec(results.at(-1))[0]).result.houseRules.map((rule) => `${SHOPS.bell.name}: "${rule}"`).join('\n');
+    const quoted = () => { const [who, ...rules] = results.at(-1).split('\n'); return rules.length ? rules.map((rule) => `${SHOPS.bell.name}: "${rule}"`).join('\n') : who; };
     return [{ calls: [['website_get_shop_facts', {}]] }, { calls: [['bell_counter', { request: question }]] }][results.length] ?? { text: quoted() };
   }
   if (system.startsWith('You are the clerk')) {

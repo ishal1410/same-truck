@@ -346,7 +346,7 @@ test('the tests asked only the weather service, and only its two addresses', () 
 });
 
 test('the dock and every shop look for clashes in the same way', async () => {
-  const methodIn = async (path) => /^- Picture the pick-up\.[\s\S]+?No table, no questions\.$/m.exec((await readFile(new URL(path, import.meta.url), 'utf8')).replaceAll('\r', ''))?.[0];
+  const methodIn = async (path) => /^- First see what is asked\.[\s\S]+?No table, no questions\.$/m.exec((await readFile(new URL(path, import.meta.url), 'utf8')).replaceAll('\r', ''))?.[0];
   const [docks, shops] = await Promise.all(['../../sites/dock/public/same_truck.hocon', '../template/network.hocon'].map(methodIn));
   assert.ok(docks, 'the dock has the method');
   assert.equal(shops, docks);

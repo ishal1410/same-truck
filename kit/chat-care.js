@@ -8,21 +8,23 @@ const TIME = String.raw`\b(?:\d{1,2}(?::\d\d)?\s*(?:-|–|to)\s*)?(?:\d{1,2}:\d\
 const DATE = String.raw`\b(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+20\d\d\b)?|\b\d{1,2}(?:st|nd|rd|th)\b`;
 const DIGITS = String.raw`\$?\d(?:[\d.,]*\d)?`;
 
+const asPattern = (name) => name.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
+
 /** A request without its amounts and counts, which can be the owner's private limits. Times, dates and the name of the asked shop stay. */
 export function withoutNumbers(request, shop) {
-  const name = shop?.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
-  return request.replace(new RegExp(`(${[name, TIME, DATE].filter(Boolean).join('|')})|${IN_WORDS}|${DIGITS}`, 'giu'), (whole, stays) => stays ?? '[kept back]');
+  return request.replace(new RegExp(`(${[shop && asPattern(shop), TIME, DATE].filter(Boolean).join('|')})|${IN_WORDS}|${DIGITS}`, 'giu'), (whole, stays) => stays ?? '[kept back]');
 }
 
 const LIMIT = /\b(?:top|target|highest|maximum|max)\s+(?:cost|price|fee)|\blowest\s+fee|\blargest\s+bill|\bmost\s+you\s+(?:would|can|will)\s+pay|\byour\s+(?:sealed\s+)?limits\b/i;
 const CASES = /\b(?:number of|how many|expected)\s+cases?\b|\bcase\s+counts?\b/i;
 const ASKS = /\?|\b(?:type|enter|share|give|tell|send|specify|provide|post|write|state|confirm|need|let (?:me|us) know|what(?:['’]s| is| are)|how many)\b/i;
 const FINE = /\b(?:never|not|form|window)\b|n['’]t\b/i;
-const ON_THE_DEAL = /\b(?:deal|ride)\b.*\b(?:approved|agreed|accepted|confirmed|sealed|settled|done|canceled|cancelled|called off)\b|\bfair\s+(?:fee|price)\b|\b(?:fee|price)\s+is\s+fair\b|\bhandling fee\b/i;
+// Only the dock knows how a deal stands and what is a fair fee. A house rule may still speak of a fee, or of a ride that is canceled one day.
+const ON_THE_DEAL = /^(?!.*\b(?:if|when|once|until|unless|before|after)\b).*\b(?:deal|ride)\s+(?:is|was|has been)\s+(?:now\s+|already\s+)?(?:approved|agreed|accepted|confirmed|sealed|settled|done|canceled|cancelled|called off)\b|\bfair\s+(?:fee|price)\b|\b(?:fee|price)\s+is\s+fair\b/i;
 
 function takeOut(text, isBad, what) {
   const note = `[Taken out: ${what}]`;
-  const left = text.replace(/(?:[^.!?\n]|\.(?=\d))+[.!?]*/g, (sentence) => (isBad(sentence) ? /^\s*/.exec(sentence)[0] + note : sentence));
+  const left = text.replace(/(?:[^.!?\n]|\.(?=\d))+[.!?]*(?:"(?=[\s).,;:]|$))?/g, (sentence) => (isBad(sentence) ? /^\s*/.exec(sentence)[0] + note : sentence));
   // One note for several in a row, also in a list.
   return left.split(note).reduce((before, after) => (/^[\s*-]*$/.test(before.at(-1)) && before.length > 1 ? [...before.slice(0, -1), after] : [...before, after]), []).join(note);
 }
@@ -30,146 +32,306 @@ function takeOut(text, isBad, what) {
 /** The text without the sentences that ask for limits. isOurs: words of this site's own agent, which may point to the form. */
 export const withoutLimitQuestions = (text, { isAfterShop = false, isOurs = true } = {}) => takeOut(
   text,
-  (sentence) => (LIMIT.test(sentence) || (isAfterShop && CASES.test(sentence))) && ASKS.test(sentence) && !(isOurs && FINE.test(sentence)),
+  // How many cases to announce to a shop is good advice. To type them here is not.
+  (sentence) => (LIMIT.test(sentence) || (CASES.test(sentence) && (/\b(?:here|chat)\b/i.test(sentence) || (isAfterShop && !/\bbefore you drive\b/i.test(sentence))))) && ASKS.test(sentence) && !(isOurs && FINE.test(sentence)),
   'a request for your limits. Never type them in this chat.',
 );
 
-// The points that the comparing agent goes through. Anything else that ends in a verdict is only text.
-export const POINTS = ['Lifting', 'Door', 'Late', 'Boxes and vehicle', 'Anything else'];
-const POINT = /^\s*(?:[-*•]|\d+[.)])?\s*[*_]*(Lifting|Door|Late|Boxes|Anything else)\b[^:*_\n]{0,24}[*_]*:[*_]*\s*(.*)$/i;
-const OPEN = /[*_]*\bsettle (?:(?:this|it) )?first\b[.!]?[*_]*/i;
-const FITS = /[*_]{2,}fits[.!]?[*_]{2,}|\bfits[.!]?$/i;
-const NO_POINT = /^\s*(?:[-*•]|\d+[.)])?\s*[*_]*(?:Pick-up|Before you drive|Way out)\b/i;
-const WAY_OUT = /^\s*(?:[-*•]|\d+[.)])?\s*[*_]*Way out[*_]*:[*_]*\s*(.*)$/i;
-const DRIVE = /^\s*(?:[-*•]|\d+[.)])?\s*[*_]*Before you drive[*_]*:[*_]*\s*(.*)$/i;
-const MISQUOTED = /\[(?:not their words|[^\]]+ said this)\]/;
+// ---- Quotations
 
-// What the agent took from the shops' words, in bold behind each quotation. Whether it fits together is worked out here: an AI with every fact right still drew
-// the wrong conclusion now and then, and another one on another day.
-const FACT = /[*_]*\b(needs help|help there|in time|can wait|brings boxes|gives boxes|contradicts):\s*(yes|no|always|at times|never|not said)\b[.!]?[*_]*/gi;
-const POINT_OF = { 'needs help': 'Lifting', 'help there': 'Lifting', 'in time': 'Door', 'can wait': 'Late', 'brings boxes': 'Boxes and vehicle', 'gives boxes': 'Boxes and vehicle', contradicts: 'Anything else' };
-const all = (values, ...good) => values.length > 0 && values.every((value) => good.includes(value));
-const CLASHES = {
-  Lifting: (said) => said('needs help').includes('yes') && !all(said('help there'), 'always', 'yes'),
-  Door: (said) => said('in time').includes('no'),
-  Late: (said) => said('can wait').includes('no'),
-  'Boxes and vehicle': (said) => said('brings boxes').includes('no') && !all(said('gives boxes'), 'yes'),
-  'Anything else': (said) => said('contradicts').includes('yes'),
-};
-
-// -> {words: the line without the agent's facts, facts: [[name, value]]}. What stands in quotation marks is a shop talking, so it is no fact.
-function factsIn(line) {
-  const facts = [];
-  const words = line.split('"').map((part, i) => (i % 2 ? part : part.replace(FACT, (_, name, value) => { facts.push([name.toLowerCase(), value.toLowerCase()]); return ' '; }))).join('"');
-  return { words, facts };
-}
-
-// The points of an answer that compares two shops, and the lines before and behind them. -> null when it has none, or one that this cannot read:
-// better no summary than "nothing to settle" over something that the agent wanted settled.
-function sorted(text) {
-  const points = new Map();
-  const [before, behind] = [[], []];
-  let [wayOut, drive] = [null, null];
-  // A verdict or a fact on a line of its own belongs to the line above it.
-  const whole = text.replace(/\n[\s*_-]*(?=(?:settle (?:(?:this|it) )?first|fits)[.!]?[*_]*\s*(?:\n|$))/gi, ' **')
-    .replace(/\n[\s*_-]*(?=(?:needs help|help there|in time|can wait|brings boxes|gives boxes|contradicts):)/gi, ' **');
-  for (const line of whole.split('\n')) {
-    const [, name, rest] = POINT.exec(line) ?? [];
-    // Some AIs leave out the name of a line. Its facts tell what it is about.
-    const { words: said, facts } = factsIn(rest ?? line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ''));
-    const verdict = OPEN.test(line) ? OPEN : FITS.test(line.trim()) ? FITS : null;
-    const isPlain = NO_POINT.test(line);
-    if (!name && !facts.length && verdict === OPEN && !isPlain) return null;
-    if (!facts.length && !(name && verdict)) {
-      const kept = isPlain && verdict ? line.replace(verdict, '').trim() : line;
-      const [way, last] = [WAY_OUT.exec(kept)?.[1].trim(), DRIVE.exec(kept)?.[1].trim()];
-      // Help that no shop offered in its own words is no way out.
-      if (way !== undefined) { if (/"[^"]+"/.test(way) && !MISQUOTED.test(way)) wayOut ??= way; continue; }
-      if (last) drive ??= last;
-      (points.size ? behind : before).push(kept.replace(/^\s*[-*•]\s+(?=\*\*)/, ''));
-      continue;
-    }
-    // Neither shop says anything about it.
-    if (!verdict && facts.every(([fact, value]) => value === 'not said' || (fact === 'contradicts' && value === 'no'))) continue;
-    const named = name && POINTS.find((point) => point.toLowerCase().startsWith(name.toLowerCase()));
-    const words = said.trim().replace(verdict, ' ').replace(/\s*\bverdict:?\s*$/i, '').replace(/\s{2,}/g, ' ').trim();
-    for (const about of new Set([...(named ? [named] : []), ...facts.map(([fact]) => POINT_OF[fact])])) {
-      const clashes = facts.length > 0 && CLASHES[about]((fact) => facts.filter(([one]) => one === fact).map(([, value]) => value));
-      // Two verdicts on one point: a shop may have planted the kinder one. And nothing fits because of words that nobody said.
-      if (!points.get(about)?.isOpen) points.set(about, { about, words, isOpen: (about === named && verdict === OPEN) || clashes || MISQUOTED.test(words) });
-    }
-  }
-  const found = [...points.values()];
-  const settle = found.filter(({ isOpen }) => isOpen);
-  return found.length ? { before, behind, settle, fits: found.filter(({ isOpen }) => !isOpen), wayOut: settle.length ? wayOut : null, drive } : null;
-}
-
-/** The comparing agent goes through its points in a fixed order. A reader wants the trouble first, then the way out. */
-export function worstFirst(text) {
-  const found = sorted(text);
-  if (!found) return text;
-  const part = (title, lines) => [`**${title}**`, ...lines.map((line) => `- ${line}`)].join('\n');
-  const points = (title, list) => part(title, list.map(({ about, words }) => `**${about}:** ${words}`));
-  return [
-    found.before.join('\n'), found.settle.length ? points('Settle first', found.settle) : '**The agent found nothing to settle first**', found.wayOut ? part('A way out', [found.wayOut]) : '',
-    found.fits.length ? points('Fits', found.fits) : '', found.behind.join('\n'),
-  ].map((words) => words.trim()).filter(Boolean).join('\n\n');
-}
-
-/** The same for the page: {settle: [{about, says}], fits, wayOut, drive}, or null. says: the agent's own sentence, which follows the last quotation.
-    wayOut: help that another shop offers, with its own words, or null. drive: what to bring or announce, or null. */
-export function pointsIn(text) {
-  const found = sorted(text);
-  const cut = (words) => words && (words.length > 200 ? `${words.slice(0, 200)}…` : words);
-  const short = ({ about, words }) => {
-    const own = words.slice(Math.max(words.lastIndexOf('"'), words.lastIndexOf(']')) + 1).trim();
-    return { about, says: cut(`${(/^\p{Lu}\S*\s+\S/u.test(own) ? own : words).replace(/\*+/g, '')}${MISQUOTED.test(words) ? ' The agent misquoted a shop here.' : ''}`) };
-  };
-  const plainly = (words) => cut(words?.replace(/\*+/g, '')) ?? null;
-  return found && { settle: found.settle.map(short), fits: found.fits.map(short), wayOut: plainly(found.wayOut), drive: plainly(found.drive) };
-}
-
-const plain = (text) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
-// All kinds of quotation marks become ", single ones only around several words. An apostrophe stands inside a word or behind one.
-const withPlainMarks = (line) => line.replace(/[“”„«»]/g, '"').replace(/(^|[\s(:,])[‘'](?=[^‘’'"\s]+\s)((?:[^‘’'"]|[’'](?=\p{L}))+)[’'](?=$|[\s).,;:!?])/gu, '$1"$2"');
-// Three dots stand for words left out. The pieces must follow each other in one line: a shop gives one rule in each. The last stop may be the agent's own.
-const holds = (words, quote) => words.split('\n').some((line) => {
-  let from = 0;
-  return quote.split(/…|\.\.\./).map((part) => plain(part).replace(/[.,;:!?]+$/, '')).every((part) => {
-    const at = plain(line).indexOf(part, from);
-    from = at + part.length;
-    return at >= 0;
+// An AI can copy a line break as it stands in JSON: \n.
+const plain = (text) => text.toLowerCase().replace(/[‘’]/g, "'").replace(/(?:\s|\\n)+/g, ' ').trim();
+const MARK = String.raw`["“”„‟«»‹›＂❝❞〝〞″「」『』]|''|´´|‘‘|’’`;
+const MARKS = new RegExp(MARK, 'gu');
+const MARKS_BEHIND = new RegExp(String.raw`(\d?)(${MARK})(?=([\p{L}\p{N}])?)`, 'gu');
+// All kinds of quotation marks become ", single ones only around several words and outside of others. An apostrophe stands inside a word or behind one.
+const withPlainMarks = (line) => line.replace(MARKS, '"').split('"')
+  .map((part, i) => (i % 2 ? part : part.replace(/(^|[\s(:,])[‘'](?=[^‘’'\s]+\s)((?:[^‘’']|[’'](?=\p{L}))+)[’'](?=$|[\s).,;:!?])/gu, '$1"$2"'))).join('"');
+const withoutBullet = (line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '');
+// Only whole words count: "I can" is not in "I can't". The last stop may be the agent's own, and three dots stand for words left out. The pieces must follow each
+// other in one line: a shop gives one rule in each.
+// -> the words as the shop wrote them, or null
+function find(words, quote) {
+  const parts = quote.split(/…|\.\.\./).map((part) => new RegExp(`(?<![\\p{L}\\p{N}])${asPattern(plain(part).replace(/[.,;:!?]+$/, ''))}(?![\\p{L}\\p{N}]|'\\p{L})`, 'gu'));
+  const found = (parts.length > 1 ? words.split('\n') : [words]).find((some) => {
+    const line = plain(some);
+    let from = 0;
+    return parts.every((part) => {
+      part.lastIndex = from;
+      const isThere = part.test(line);
+      from = part.lastIndex;
+      return isThere;
+    });
   });
-});
+  // With words left out a rule can be turned round. So who quotes it on the page shows all of it.
+  return found === undefined ? null : parts.length > 1 ? withoutBullet(found).trim() : quote;
+}
+const holds = (words, quote) => find(words, quote) !== null;
+const sentencesIn = (words) => words.split('\n').flatMap((line) => plain(withoutBullet(line)).split(/[.!?…]+/)).map((one) => one.replace(/[,;:]+$/, '').trim()).filter(Boolean);
 
 /**
  * Looks up every quotation. said: who said what, like Map {'Bell Market' => 'Knock hard.'}. names: all who can be named. others: words of the visitor and of
  * this page, which may be quoted but count for nobody. isTheirs: whether another shop had its say, so that words from nowhere may be made up.
- * -> {text, good, bad}: words that the one they are ascribed to did not say lose the marks and get a note
+ * -> {text, good, bad, lines}: words that the one they are ascribed to did not say lose the marks and get a note.
+ * lines: [{line, quotes: [{shop, words, isSentence}], isOff}], with who said what still stands in marks (null: no shop), whether it holds a whole sentence of
+ * that shop, and whether something in the line was not as quoted.
  */
 export function checkQuotes(text, said, { names = [...said.keys()], others = '', isTheirs = true } = {}) {
   const count = { good: 0, bad: 0 };
-  const checked = text.split('\n').map((given) => {
-    const line = withPlainMarks(given);
-    if (line.split('"').length % 2 === 0) { count.bad += 1; return `${line} [a quotation mark too many: not checked]`; }
-    return line.replace(/"([^"]+)"/g, (whole, quote, at) => {
-      const speakers = [...said.keys()].filter((name) => holds(said.get(name), quote));
+  // One name can begin with another: the longest counts.
+  const name = names.length ? new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${[...names].sort((a, b) => b.length - a.length).map(asPattern).join('|')})(?![\p{L}\p{N}])`, 'gu') : /$^/g;
+  const lines = text.split('\n').map((given) => {
+    // Some AIs put marks around this too. It says that there is nothing to quote.
+    const line = withPlainMarks(given).replace(/"(not said)[.!]?"/gi, '$1.');
+    if (line.split('"').length % 2 === 0) { count.bad += 1; return { line: `${line} [a quotation mark too many: not checked]`, quotes: null, isOff: true }; }
+    const quotes = [];
+    let isOff = false;
+    const checked = line.replace(/"([^"]*)"/g, (whole, words, at) => {
+      const speakers = /[\p{L}\p{N}]/u.test(words) ? [...said.keys()].filter((shop) => holds(said.get(shop), words)) : [];
       // Whoever is named last before the quotation is the one it is ascribed to.
-      const named = names.map((name) => ({ name, at: line.lastIndexOf(name, at) })).filter((one) => one.at >= 0).sort((a, b) => b.at - a.at)[0]?.name;
+      const named = [...line.slice(0, at).matchAll(name)].at(-1)?.[0];
       // As long as no shop had its say, a name before the words does not ascribe them to it.
-      if (speakers.length && (!named || !isTheirs || speakers.includes(named))) { count.good += 1; return whole; }
-      const isFree = holds(others, quote);
-      if (isTheirs ? isFree && !named : isFree || !named) return whole;
+      if (speakers.length && (!named || !isTheirs || speakers.includes(named))) {
+        count.good += 1;
+        const shop = speakers.includes(named) ? named : speakers[0];
+        const theirs = sentencesIn(said.get(shop));
+        quotes.push({ shop, words: find(said.get(shop), words), isSentence: sentencesIn(words).some((one) => theirs.includes(one)) });
+        return whole;
+      }
+      const isFree = holds(others, words);
+      if (isTheirs ? isFree && !named : isFree || !named) { quotes.push({ shop: null, words }); return whole; }
       count.bad += 1;
-      return `${quote} [${speakers.length ? `${speakers[0]} said this` : 'not their words'}]`;
+      isOff = true;
+      return `${words} [${speakers.length ? `${speakers[0]} said this` : 'not their words'}]`;
     });
-  }).join('\n');
-  return { text: checked, ...count };
+    return { line: checked, quotes, isOff };
+  });
+  return { text: lines.map(({ line }) => line).join('\n'), ...count, lines };
 }
 
+// What a shop really wrote may be quoted, whatever it sounds like: it was cleaned when it came in. So change() gets the text without those quotations.
+function exceptQuotes(text, said, change) {
+  const kept = [];
+  const masked = text.replace(/[\uE000-\uE002]/g, '').split('\n').map(withPlainMarks).join('\n').replace(/"([^"\n]+)"/g, (whole, words) => {
+    if (![...said.values()].some((one) => holds(one, words))) return whole;
+    const stop = /[.!?](?="$)/.exec(whole)?.[0]; // A sentence can end with the quotation.
+    return `\uE000${kept.push(whole) - 1}${stop ? `\uE002${stop}` : '\uE001'}`;
+  });
+  return change(masked).replace(/\uE000(\d+)(?:\uE001|\uE002.)/g, (_, i) => kept[i]);
+}
+
+// ---- What a comparison comes to
+
+// The points that the comparing agent goes through. What it took from the shops' words stands in bold behind them, like **Needs help: yes.** Whether that fits
+// together is worked out here: an AI with every fact right still drew the wrong conclusion now and then, and another one on another day.
+export const POINTS = ['Lifting', 'Door', 'Late', 'Boxes and vehicle', 'Anything else'];
+const YES_NO = ['yes', 'no', 'not said'];
+const NOTES = {
+  'needs help': ['Lifting', YES_NO], 'help there': ['Lifting', ['always', 'at times', 'never', 'not said']], 'in time': ['Door', YES_NO], 'can wait': ['Late', YES_NO],
+  'brings boxes': ['Boxes and vehicle', YES_NO], 'gives boxes': ['Boxes and vehicle', YES_NO], contradicts: ['Anything else', YES_NO],
+};
+// Whom a note is about. A third shop on the same truck neither needs help in this pick-up nor gives any. roles: {drivers: [name], host: name, others: [name], window},
+// or null when the page does not know who drives where and when.
+const isAbout = (name, shop, { drivers, host }) => (drivers.includes(shop) && !/^(?:help there|gives boxes)$/.test(name)) || (shop === host && !/^(?:needs help|brings boxes)$/.test(name));
+const shopsIn = (quotes) => new Set(quotes.map(({ shop }) => shop).filter(Boolean)).size;
+// Whether a note rests on words of a shop that it is about: those before it or, when it follows another note, those of its point.
+function isBacked({ name, value, quotes: own }, quotes, roles) {
+  if (value === 'not said' || shopsIn(own)) return true;
+  if (roles) return quotes.some(({ shop }) => isAbout(name, shop, roles));
+  return shopsIn(quotes) > (/^(?:in time|can wait|contradicts)$/.test(name) ? 0 : 1);
+}
+const areSame = (one, other) => one.shop === other.shop && [[one, other], [other, one]].some(([a, b]) => sentencesIn(a.words).some((sentence) => plain(b.words).includes(sentence)));
+const PAIRS = [['needs help', 'help there'], ['brings boxes', 'gives boxes']];
+const onlySays = (said, value) => said.length > 0 && said.every((one) => one === value);
+const yesOrNo = (said, why) => (said.includes('no') ? why : said.includes('yes') || null);
+const NEEDS = 'The driver needs help with lifting.';
+// Every sentence about a point that reaches the page stands here: none of them comes from an AI. -> why it must be settled, true when it fits, null when nobody
+// said enough, undefined when only the agent's own text can tell. said(note): all that was noted. isClear: whether every quotation held and every note could be read.
+const CONCLUSIONS = {
+  Lifting(said, isClear) {
+    const there = said('help there');
+    if (!said('needs help').includes('yes')) return said('needs help').includes('no') || null;
+    if (there.includes('never')) return `${NEEDS} Nobody helps there.`;
+    if (there.includes('at times')) return `${NEEDS} There is help only at times.`;
+    if (!isClear) return undefined;
+    return onlySays(there, 'always') || `${NEEDS} The other shop does not say that it helps.`;
+  },
+  // An AI is no clock. In the afternoon an early door is a clash; before that it is a rule to read before driving.
+  Door: (said, isClear, roles) => (said('in time').includes('no') && roles?.window && roles.window !== 'afternoon' ? null : yesOrNo(said('in time'), 'On some days the door closes before the driver comes.')),
+  Late: (said) => yesOrNo(said('can wait'), 'One of the shops cannot wait.'),
+  'Boxes and vehicle': (said, isClear) => {
+    const given = said('gives boxes');
+    if (!said('brings boxes').includes('no')) return said('brings boxes').includes('yes') || onlySays(given, 'yes') || null;
+    if (given.includes('no')) return 'The driver brings no boxes, and the other shop gives none.';
+    if (!isClear) return undefined;
+    return onlySays(given, 'yes') || 'The driver brings no boxes. The other shop does not say that it gives any.';
+  },
+  'Anything else': (said) => (said('contradicts').includes('yes') ? 'Two of their rules contradict each other.' : null),
+};
+
+const LINE = /^\s*(?:[-*•]|\d+[.)])?\s*[*_]*(Lifting|Door|Late|Boxes|Anything else|Pick-up|Way out|Before you drive)\b[^:*_\n]{0,24}[*_]*:[*_]*\s*(.*)$/i;
+const NOTE_NAME = Object.keys(NOTES).join('|').replaceAll(' ', String.raw`\s+`);
+const NOTE = new RegExp(String.raw`[*_(]*\b(${NOTE_NAME})\b[\s*_]*[:=?–—-][\s*_]*(yes|no|always|at\s+times|never|not\s+said)\b(?=[.!*_)]|\s*$)[.!]?[*_)]*[.!]?`, 'gi');
+// A note that is written in another way, or under another name. A sentence like "The driver comes in time." is none.
+const UNREAD = new RegExp(String.raw`[*_]\s*[^*_:\n]{2,30}:[\s*_]*(?:yes|no|always|at times|never|not said)\b|\b(?:${NOTE_NAME})\b[\s*_]*[:=]|[*_]\s*(?:${NOTE_NAME}|can(?:not| not|['’]t) wait)\b`, 'i');
+// Trouble that the agent tells in a sentence, outside of its points
+const TROUBLE = /\bsettle (?:(?:this|it) )?first\b|\b(?:clash|contradict|conflict|disagree|problem|but|however|unless|except|cannot)|\bcan['’]t\b/i;
+
+// One line without its notes. What stands in quotation marks is a shop talking, so there is no note in it. A quotation belongs to the note behind it.
+// -> {words, notes: [{name, value, quotes}], rest: the quotations behind the last note, isUnread, isOpen}
+function readLine(line, quotes) {
+  const notes = [];
+  let [rest, isUnread, isOpen] = [[], false, false];
+  const words = line.split('"').map((part, i) => {
+    if (i % 2) { rest.push(quotes[(i - 1) / 2]); return part; }
+    const left = part.replace(NOTE, (whole, ...given) => {
+      const [name, value] = given.slice(0, 2).map((one) => one.toLowerCase().replace(/\s+/g, ' '));
+      // "yes, but only until two" is no yes, wherever the marks stand.
+      if (!NOTES[name][1].includes(value) || /^\s*[,;(]?\s*\p{Ll}/u.test(part.slice(given.at(-2) + whole.length))) return whole;
+      notes.push({ name, value, quotes: rest });
+      rest = [];
+      return ' ';
+    });
+    isUnread ||= UNREAD.test(left);
+    isOpen ||= TROUBLE.test(left);
+    return left;
+  }).join('"').replace(/\s{2,}/g, ' ').trim();
+  return { words, notes, rest, isUnread, isOpen };
+}
+
+// Sorts the lines of an answer. -> null when it compares nothing. isWhole: false when the agent did not go through its points, when something could not be read,
+// or when a shop is quoted on none of them. Then nobody can say that nothing must be settled.
+function sorted(lines, roles) {
+  const points = new Map();
+  const [before, behind] = [[], []];
+  let [wayOut, isWhole, isCompared, wantsMore] = [null, lines.some(({ line }) => LINE.exec(line)?.[1].toLowerCase() === 'pick-up'), false, false];
+  for (const { line, quotes, isOff } of lines) {
+    const [, given = '', named] = LINE.exec(line) ?? [];
+    const label = given.toLowerCase();
+    // With one quotation mark too many, inside and outside have changed places. Then no note can be trusted.
+    const { words, notes, rest, isUnread, isOpen } = quotes ? readLine(named ?? withoutBullet(line), quotes) : { words: named ?? line, notes: [], rest: [], isUnread: false, isOpen: false };
+    const asIs = line.replace(/^\s*[-*•]\s+(?=\*\*)/, '');
+    if (label === 'way out') {
+      // Help that no shop offered in its own words is no way out. Then the line is only what the agent says.
+      const offer = quotes?.find(({ shop }) => shop && (!roles || roles.others?.includes(shop)));
+      if (offer && !isOff && !wayOut) wayOut = { words, offer }; else behind.push(asIs);
+      continue;
+    }
+    const own = label && POINTS.find((point) => point.toLowerCase().startsWith(label));
+    const abouts = new Set([...(own ? [own] : []), ...notes.map(({ name }) => NOTES[name][0])]);
+    isCompared ||= abouts.size > 0 || isUnread;
+    if (!abouts.size) {
+      wantsMore ||= isOpen;
+      if (!quotes || isUnread || (!label && quotes.some(({ shop }) => shop))) isWhole = false;
+      (points.size ? behind : before).push(asIs);
+      continue;
+    }
+    const last = notes.length ? NOTES[notes.at(-1).name][0] : own;
+    for (const about of abouts) {
+      if (!points.has(about)) points.set(about, { about, words: [], notes: [], quotes: [], isOff: false, isUnread: false, others: [] });
+      const point = points.get(about);
+      const all = notes.filter(({ name }) => NOTES[name][0] === about);
+      const mine = all.filter(({ name, quotes: before }) => !roles || !shopsIn(before) || before.some(({ shop }) => isAbout(name, shop, roles)));
+      point.others.push(...all.filter((note) => !mine.includes(note)));
+      if (words) point.words.push(words);
+      point.notes.push(...mine);
+      point.quotes.push(...mine.flatMap((note) => note.quotes), ...(about === last ? rest : []));
+      point.isOff ||= isOff;
+      point.isUnread ||= isUnread || !quotes || (isOff && mine.length < all.length);
+    }
+  }
+  if (!isCompared) return null;
+  const [settle, fits, loose, judged] = [[], [], [], []];
+  const bring = [];
+  for (const about of POINTS) {
+    if (!points.has(about)) continue;
+    const { words, notes, isOff, isUnread, others, quotes: all } = points.get(about);
+    const quotes = all.filter((one, i) => one.shop && all.findIndex(({ shop, words: same }) => shop === one.shop && same === one.words) === i);
+    const isClear = !isOff && !isUnread;
+    // -> what these notes come to
+    const comeTo = (some) => CONCLUSIONS[about]((note) => some.filter(({ name }) => name === note).map(({ value }) => value), isClear, roles);
+    // A note without words of the shop that it is about counts for nothing. When it would have made a clash, only the agent's own text can tell.
+    const backed = notes.filter((note) => isBacked(note, quotes, roles));
+    const is = comeTo(backed);
+    const isClash = typeof is === 'string';
+    // An AI likes to sum up a clash in this last point once more, or finds one between two rules that fit. What the other points have judged stays judged.
+    if (about === 'Anything else' && comeTo(notes) && shopsIn(quotes.filter((one) => !judged.some((other) => areSame(one, other)))) < 2) {
+      loose.push({ about, words });
+      wantsMore = true;
+      // Without the words of two shops nobody can say what it is about.
+      if (shopsIn(quotes) < 2) isWhole = false;
+      continue;
+    }
+    if (!isClash && (typeof comeTo(notes) === 'string' || (isOff && backed.length < notes.length))) isWhole = false;
+    judged.push(...quotes);
+    if (isClash) settle.push({ about, words, why: is, quotes });
+    else if (is && isClear) fits.push({ about, words });
+    else {
+      if (words.length) loose.push({ about, words });
+      if (is === null && backed.some(({ name, value }) => /^(?:gives boxes|in time)$/.test(name) && value === 'no')) bring.push(...quotes);
+      if (is !== null) isWhole = false;
+    }
+    // Help or boxes that a shop gives say nothing without what the driver needs.
+    const isHalf = PAIRS.some(([needs, gives]) => notes.some(({ name, value }) => name === gives && value !== 'not said') && ![...notes, ...others].some(({ name }) => name === needs));
+    if (isUnread || isHalf || !(notes.length || others.length)) isWhole = false;
+  }
+  // To compare takes a whole sentence of two shops. In a real ride a stranger cannot plant that: nobody reads the others' rules before there is a deal. Rules on a
+  // shop's own site are public, so there an AI that obeys can still be made to say it.
+  const heard = judged.filter(({ shop, isSentence }) => shop && isSentence).map(({ shop }) => shop);
+  const areBothHeard = roles ? heard.includes(roles.host) && roles.drivers.some((driver) => heard.includes(driver)) : new Set(heard).size > 1;
+  if (!settle.length && (wantsMore || !areBothHeard)) isWhole = false;
+  // Somebody who offers a way out saw something to get out of.
+  if (!settle.length && wayOut) { behind.unshift(`**Way out:** ${wayOut.words}`); isWhole = false; }
+  return { before, settle, fits, loose, behind, bring, wayOut: settle.length ? wayOut : null, isWhole };
+}
+
+// The comparing agent goes through its points in a fixed order. A reader wants the trouble first, then the way out.
+function worstFirst({ before, settle, wayOut, fits, loose, behind }) {
+  const line = ({ about, words }) => `**${about}:** ${words.join(' ')}`.trim();
+  const part = (title, points) => `**${title}**\n${points.map((point) => `- ${line(point)}`).join('\n')}`;
+  return [
+    before.join('\n'), settle.length ? part('Settle first', settle) : '**The agent found nothing to settle first**', wayOut ? `**A way out**\n- ${wayOut.words}` : '',
+    fits.length ? part('Fits', fits) : '', loose.map(line).join('\n\n'), behind.join('\n'),
+  ].map((words) => words.trim()).filter(Boolean).join('\n\n');
+}
+
+const MOST = 200;
+const short = ({ shop, words }) => ({ shop, words: words.length > MOST ? `${words.slice(0, MOST)}…` : words });
+
+/**
+ * What an answer that compares shops comes to: the agent names facts, and this draws the conclusion. said and options: see checkQuotes. roles: see isAbout.
+ * isPartial: whether a shop that was asked did not answer. -> {text, good, bad, points}. text: the trouble first, or as the agent wrote it when that cannot be said. points: for the page, or null when nothing was
+ * compared: {settle: [{about, why, quotes: [{shop, words}]}], fits: [about], wayOut: {shop, words} | null, bring: [{shop, words}], isWhole}.
+ * It holds our own sentences and quotations that were looked up, and no word of the agent, which may have obeyed a stranger.
+ */
+export function conclude(answer, said, { roles = null, isPartial = false, ...options } = {}) {
+  const { text, good, bad, lines } = checkQuotes(answer, said, options);
+  const found = sorted(lines, roles);
+  if (!found) return { text, good, bad, points: null };
+  if (isPartial) found.isWhole = false;
+  const { settle, fits, wayOut, bring, isWhole } = found;
+  return {
+    text: isWhole || settle.length ? worstFirst(found) : text, good, bad,
+    points: { settle: settle.map(({ about, why, quotes }) => ({ about, why, quotes: quotes.map(short) })), fits: fits.map(({ about }) => about), wayOut: wayOut && short(wayOut.offer), bring: bring.map(short), isWhole },
+  };
+}
+
+// ---- What an agent may write
+
 // Only this file writes these notes and the line under an answer. An AI that repeats a planted text could write them too.
-const withoutOurs = (text) => text.replace(/\s*\[(?:not their words|taken out:[^\]]*|[^\]]* said this|a quotation mark too many[^\]]*)\]/gi, '').replace(/^.*\bbehind this answer\b.*$/gim, '');
-const withoutLinks = (text) => text.replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1');
+const withoutOurs = (text) => text.replace(/\s*\[(?:not their words|taken out:[^\]]*|[^\]]* said this|a quotation mark too many[^\]]*)\]/gi, '').replace(/^.*\bbehind this answer\s*[:：].*$/gim, '')
+  .replace(/^[\s>#*_-]*(?:settle first|the agent found nothing to settle first|a way out|fits)[\s*_.:!]*$\n?/gim, '');
+// The runtime still takes tags out of an answer and unwraps JSON in it before it draws Markdown. So nothing may be left that could turn into a link then.
+const onlyWords = (text) => text.replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, '$1').replace(/[[{]/g, '(').replace(/[\]}]/g, ')').replaceAll('<', '< ').replaceAll('`', "'");
+// Double marks in a shop's words would end a quotation of them. Behind a digit one means inches, unless it closes something.
+const withoutMarks = (text) => text.split('\n').map((line) => {
+  let isOpen = false;
+  return line.replace(MARKS_BEHIND, (_, digit, mark, next) => {
+    if (digit && (mark === '″' || !isOpen)) return `${digit} inches${next ? ' ' : ''}`;
+    isOpen = !isOpen;
+    return digit;
+  });
+}).join('\n');
 
 // A long answer starts with what matters, so the chat opens it at its first line. The runtime scrolls to the last one.
 const openAtTheTop = () => setTimeout(() => {
@@ -210,16 +372,18 @@ function show(title, words, address) {
 /**
  * engine: the runtime's engine. dock: the address of the dock's network, which may get numbers and speaks for itself.
  * does: what each action of this page did, in words, like {get_ride: 'this ride', cancel_ride: 'called it off'}.
- * A read of this page that returns {theirWords: {name: words}} gives what other people typed into it. Those words are treated like another site's.
+ * A read of this page that returns {theirWords: [{shop, rules: [line]}]} gives what other people typed into it. Those words are treated like another site's.
+ * With asksNobody: true it also ends all contacts with other sites until the next message, whatever those words order. Its roles say who drives where
+ * (see isAbout) and go to no agent.
  * reader: the name of the agent that compares shops, or a list of them. Its answer is the answer.
- * onPoints(question, points): gets the points of an answer that compares shops.
+ * onPoints(question, points): gets what an answer that compares shops comes to, see conclude.
  */
 export function careForChat(engine, { dock, does, reader, onPoints }) {
   const wrap = (owner, name, around) => { owner[name] = around(owner[name].bind(owner)); };
   const nameOf = (address) => engine.top.network.linkLabels?.[address] ?? new URL(address).host;
   const readers = [reader ?? []].flat();
   let done;
-  const begin = () => { done = { read: new Set(), asked: new Set(), changed: new Set(), said: new Map(), shops: new Set(), silent: new Set(), others: [], refused: null }; };
+  const begin = () => { done = { read: new Set(), asked: new Set(), changed: new Set(), said: new Map(), shops: new Set(), silent: new Set(), others: [], refused: null, asksNobody: false, roles: null }; };
   begin();
 
   // The comparing agent reads what other shops wrote and can do nothing. The front agent can do things, so it never gets to read that:
@@ -262,7 +426,11 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
 
   // The card and the call go through the same function, so the card shows what is sent.
   const sent = (request, host, shop) => (host === new URL(dock).host ? request : withoutNumbers(request, shop));
-  wrap(engine, 'requestConsent', (ask) => (info, ...rest) => ask({ ...info, requestText: sent(info.requestText ?? '', info.peerOrigin, info.peerLabel) }, ...rest));
+  wrap(engine, 'requestConsent', (ask) => async (info, ...rest) => {
+    // Not 'decline': the runtime would tell the visitor that they said no.
+    if (done.asksNobody) throw new Error('This page asks no other site while a deal between real shops is open.');
+    return ask({ ...info, requestText: sent(info.requestText ?? '', info.peerOrigin, info.peerLabel) }, ...rest);
+  });
 
   // The runtime's words about a failure repeat what stands in the shop's files. And a shop that never answers would hold the chat.
   const fromShop = (shop, step) => {
@@ -275,10 +443,12 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
     }).finally(() => clearTimeout(late));
   };
 
-  // What a shop says is cleaned before any agent reads it, and shown as it is then. -> the words that are left
-  const hear = (shop, text, title, address) => {
-    const checked = withoutLimitQuestions(withoutOurs(text), { isAfterShop: true, isOurs: false });
-    const words = takeOut(checked, (sentence) => ON_THE_DEAL.test(sentence), 'words about your deal or its fee. Only the dock knows them.').trim();
+  // What a shop says is cleaned before any agent reads it, and shown as it is then. address: its site, or null for words typed into this page.
+  // -> the words that are left
+  const hear = (shop, text, title, address = null) => {
+    const seen = text.replace(/[^\n\P{C}]|[\p{Default_Ignorable_Code_Point}\u2800]/gu, ' '); // What nobody can see is for no agent either.
+    const asked = withoutLimitQuestions(withoutMarks(withoutOurs(seen)), { isAfterShop: Boolean(address), isOurs: false });
+    const words = takeOut(asked, (sentence) => ON_THE_DEAL.test(sentence), 'words about your deal or its fee. Only the dock knows them.').trim();
     done.shops.add(shop);
     done.said.set(shop, words);
     show(title, words, address);
@@ -302,7 +472,8 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
         }
         const words = hear(shop, answer.result.text ?? '', `${shop} answered`, address);
         const text = words && `${shop}, which knows nothing of the visitor's ride, deal or fee, says:\n${words}`;
-        return { ...answer, result: { ...answer.result, text, presentation: null } };
+        // Only the words. The rest of an answer is what the visitor never sees.
+        return { ...answer, result: { cruse: 1, text, presentation: null } };
       },
     };
   });
@@ -319,14 +490,27 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
       const words = does[entry.name] ?? entry.name.replaceAll('_', ' ');
       if (entry.effect === 'read') {
         done.read.add(words);
-        const { theirWords = {}, ...ours } = result ?? {};
-        for (const [shop, typed] of Object.entries(theirWords)) theirWords[shop] = hear(shop, typed, `${shop} wrote`);
+        const { theirWords = [], asksNobody, roles, ...ours } = result ?? {};
+        done.asksNobody ||= asksNobody === true;
+        if (roles) { done.roles = roles; delete result.roles; }
+        for (const one of theirWords) one.rules = hear(one.shop, one.rules.join('\n'), `${one.shop} wrote`).split('\n');
         const found = stringsIn(ours).join('\n');
         if (result?.name) done.said.set(result.name, found); else done.others.push(found);
       } else done.changed.add(status === 'succeeded' ? words : `maybe ${words}`);
     }
     return receipts;
   });
+
+  const notKept = () => `[Here the visitor read what ${list(done.shops)} answered. The words are not kept. To work with them, ask again.]`;
+  // A button in the chat can read other people's words too. The runtime writes what it read into the memory of the agent that can act.
+  if (engine.submitActions) {
+    wrap(engine, 'submitActions', (submit) => async (...asked) => {
+      begin();
+      const receipts = await submit(...asked);
+      if (done.shops.size && engine.history.length) engine.history.at(-1).content = notKept();
+      return receipts;
+    });
+  }
 
   wrap(engine, 'runTurn', (run) => async (...asked) => {
     begin();
@@ -335,20 +519,20 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
     // Buttons, forms and links can hide what they do, and a press speaks for the visitor. After a shop had its say, only words are left.
     if (isTheirs) result.presentation = null;
     const words = withoutOurs(result.text ?? '');
-    const answer = withoutLimitQuestions(isTheirs ? withoutLinks(words) : words, { isAfterShop: isTheirs });
-    const { text: checked, good, bad } = checkQuotes(answer, done.said, {
-      names: [...Object.values(engine.top.network.linkLabels ?? {}), ...done.said.keys()], others: [asked[0], ...done.others].join('\n'), isTheirs,
+    const answer = exceptQuotes(isTheirs ? onlyWords(words) : words, done.said, (text) => withoutLimitQuestions(text, { isAfterShop: isTheirs }));
+    const { text: concluded, good, bad, points } = conclude(answer, done.said, {
+      names: [...Object.values(engine.top.network.linkLabels ?? {}), ...done.said.keys(), ...Object.values(done.roles ?? {}).flat()], others: [asked[0], ...done.others].join('\n'), isTheirs, roles: done.roles, isPartial: done.silent.size > 0,
     });
-    const points = pointsIn(checked);
-    if (points) onPoints?.(asked[0], points);
-    const text = worstFirst(checked);
+    if (points && isTheirs) onPoints?.(asked[0], points);
+    const text = isTheirs ? concluded.replaceAll('](', '] (') : concluded;
     const last = engine.history.at(-1);
     // The agent that can act keeps no word of another shop: a planted order would wait there for the visitor's next question.
-    if (last?.role === 'assistant') last.content = isTheirs ? `[Here the visitor read what ${list(done.shops)} answered. The words are not kept. To work with them, ask again.]` : last.content.replace(result.text, () => text);
+    if (last?.role === 'assistant') last.content = isTheirs ? notKept() : last.content.replace(result.text, () => text);
     const { read, asked: sites, changed } = done;
     const behind = [read.size ? `looked up ${list(read)}` : 'nothing looked up', sites.size ? `asked ${list(sites)}` : 'no other site asked', done.silent.size ? `no answer from ${list(done.silent)}` : [],
       bad ? `${bad} of ${good + bad} quotations ${bad === 1 ? 'is' : 'are'} not theirs` : good > 1 ? `all ${good} quotations are their own words` : [], changed.size ? list(changed) : 'nothing changed'].flat();
-    result.text = `${text}\n\n*Behind this answer: ${behind.join('; ')}.*`;
+    // In code marks, which are taken out of what agents write after a shop had its say. So nobody else can write in the look of this line.
+    result.text = `${text}\n\n\`Behind this answer: ${behind.join('; ').replaceAll('`', "'")}.\``;
     openAtTheTop();
     return result;
   });

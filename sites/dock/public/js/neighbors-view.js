@@ -209,9 +209,11 @@ export function showNeighbors(neighbors, { startRide, tab }) {
   function fillSum(cost) {
     if (sum.contains(document.activeElement)) return;
     const { cases, orderDollars, miles, feeCents, todayDollars } = cost;
+    // An agent may leave out what the order costs, now and today. What was typed stays, unless it was typed for another number of cases.
+    const isSameOrder = typed('cases') === cases;
     for (const [field, value] of Object.entries({ cases, orderDollars, miles, feeCents: (feeCents / 100).toFixed(2), todayDollars })) {
-      if (value === undefined) continue; // An agent may leave out what the order costs, now and today. What was typed stays.
-      sum.elements[field].value = value;
+      if (value === undefined && isSameOrder) continue;
+      sum.elements[field].value = value ?? '';
       wrong(field);
     }
   }
