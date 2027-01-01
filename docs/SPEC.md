@@ -99,7 +99,7 @@ that everyone in it accepts and that would last.
 
 What every deal says, shown before anyone says yes: shelf goods only; the small shop pays for its cases before
 the order goes in; the wholesaler bills the shop where the truck stops, and if the bill is higher, each shop
-pays for its own cases; goods broken or missing are claimed through that shop by whoever ordered them; anyone in
+pays for its own cases; goods broken or missing are claimed through that shop by whoever ordered them, and that shop passes recall notices on; anyone in
 the deal may call it off before the order goes in, and after that each shop pays for what it ordered; the fee was
 drawn, it is not a middle or a fair price; get the wholesaler's written permission first.
 
@@ -187,7 +187,8 @@ hosts name the 200 reply in their FAQ of December 17, 2026. Wrong requests get a
 ## 6. Agents
 
 Dock network `same_truck`: front agent `dock_clerk` (all `website_*` actions of the dock but one) and `rules_reader` (reads the house rules that owners wrote
-on the page, asks the sample shops' own sites for theirs, and compares; it has no action that changes anything).
+on the page, asks the sample shops' own sites for theirs, and compares; it has no action that changes anything) and `recall_reader` (asks AllergyLens Desk, a site
+of another team, which foods the FDA lists as recalled; it has no action at all).
 Shop network `<shop>_counter`: front agent `shop_counter` (the only one that asks the dock and may pass on the ride ticket)
 and `neighbor_reader` (asks the other shops; never gets the ride ticket; no action that changes anything).
 Agents read words, ask other sites and explain. They never see sealed limits and never choose terms.

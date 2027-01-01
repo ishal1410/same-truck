@@ -12,6 +12,7 @@
         "Who lifts the cases at Bell & Daughters Market, and who at Cottonwood Foods?",
         "Which stores near Selden, Kansas could take in my order?",
         "Start a sample ride as Plum Hollow Grocery.",
+        "Was any peanut butter recalled lately?",
         "What would be a fair fee?"
       ]
     }
@@ -22,7 +23,7 @@
     "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": ["%PLUM%", "%TANSY%", "%BELL%", "%COTTONWOOD%"],
+  "allowed_peers": ["%PLUM%", "%TANSY%", "%BELL%", "%COTTONWOOD%", "%RECALLHOST%"],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],

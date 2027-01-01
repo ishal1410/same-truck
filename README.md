@@ -56,6 +56,8 @@ The four shops are invented and labeled as samples. Each site has its own house 
 - **[Bell & Daughters Market](https://bell-and-daughters.prairie-shops.workers.dev)**: the truck stops here on Tuesday.
 - **[Cottonwood Foods](https://cottonwood-foods.prairie-shops.workers.dev)**: the truck stops here on Thursday.
 
+**One site is not ours.** When a food is recalled, the notice goes to the shop that placed the order, and a shop that rides along may never hear of it. So the letter asks the wholesaler to tell both, and the deal says who passes notices on. A shop can also look for itself. Ask the dock's agent "Was any peanut butter recalled lately?" and it asks [AllergyLens Desk](https://ashurahen123.github.io/allergylens-desk/), built by another team in this challenge, which searches the FDA's list. New recalls can be missing from that list, and every answer says so. We treat that site like any stranger: you allow the contact first, and the agent that can act never reads what it says.
+
 A sixth address, the helper in [`workers/ai`](workers/ai), has no page. It pays for visitors' AI out of a free daily allowance. When that is spent, visitors can use their own key or a model on their own computer.
 
 ## How a deal is made

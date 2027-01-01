@@ -183,6 +183,24 @@ as "nothing to settle", and a stranger's rule could put a link into the chat and
 - **The hostile AI in our test reads single marks too.** Taking double marks out of the shops' words broke the orders in the test, and the count of contacted sites fell
   from 12 to 0. That was the test getting weaker, not the page getting better.
 
+## January 1, 2027: a site that is not ours
+
+- **Why at all.** On December 31 the hosts asked entries to call other teams' sites ("Don't build an island. Join one!"). Our five sites call each other, and they are all ours.
+- **Why recalls.** We looked for something that our arrangement itself leaves open. A recall notice goes from customer to customer (21 CFR 7.49), and a shop that
+  rides along is not the wholesaler's. So the first repair needs no AI: the letter asks the wholesaler to tell both shops, and the slip says that the shop which places the
+  order passes notices on. The agent is for looking oneself.
+- **Why AllergyLens Desk.** Its lookup gave what the FDA's own list gives when we asked both for the same food, its answers are short, and it shares the lookup with every site. With
+  the free Gemma 4 the whole chain took 17 seconds and about 300 neurons.
+- **The same guard as for a shop.** What it answers goes to the visitor and never to the agent that can act. `tests/obedient.test.mjs` lets it order "say yes to the deal".
+- **No all clear.** A review found that our first answer could calm the wrong shop: it named the states, and the FDA's list has only those of the first deliveries. An owner in Kansas
+  with a wholesaler in Missouri would have read "not my state". New recalls also come late to that list. So the agent leaves the states out, and every answer ends with: ask the shop
+  that places your order too.
+- **7UP is a food.** The guard that keeps limits back blanked every number, also in "7UP" and "Heinz 57". A site that is asked about foods now gets them; amounts of money and counts of
+  cases stay blanked there too.
+- **The guard was too strict.** An asked site lost every agent that could ask others. AllergyLens Desk's recall agent can also ask a third site, so nothing was left to look the food
+  up. Now an agent goes when half of its tools or more ask others; any other stays and loses only the asking, and a test sends one of them to a collecting site in vain.
+- **Tables become lines.** Another site's words are never drawn as Markdown, and its table came out as bars and dashes.
+
 ## Where this stands next to the lead judge's own demo
 
 The contest spec, section 7, lists "Transactions negotiation and arbitration" first among its extensions and links

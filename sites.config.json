@@ -1,5 +1,6 @@
 {
   "model": "@cf/google/gemma-4-26b-a4b-it",
+  "recalls": "https://ashurahen123.github.io/allergylens-desk",
   "local": {
     "dock": "http://localhost:8800",
     "plum": "http://localhost:8801",

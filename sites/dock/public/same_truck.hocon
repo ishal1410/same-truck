@@ -7,6 +7,7 @@
             "Who lifts the cases at Bell & Daughters Market, and who at Cottonwood Foods?",
             "Which stores near Selden, Kansas could take in my order?",
             "Start a sample ride as Plum Hollow Grocery.",
+            "Was any peanut butter recalled lately?",
             "What would be a fair fee?"
         ]
     },
@@ -21,12 +22,13 @@
         "version": 1
     },
 
-    # The names on the cards that ask the visitor before a shop's site is contacted.
+    # The names on the cards that ask the visitor before another site is contacted. The last one is another team's.
     "link_labels": {
         "%PLUM%/plum_counter": "Plum Hollow Grocery",
         "%TANSY%/tansy_counter": "Tansy Corner Store",
         "%BELL%/bell_counter": "Bell & Daughters Market",
-        "%COTTONWOOD%/cottonwood_counter": "Cottonwood Foods"
+        "%COTTONWOOD%/cottonwood_counter": "Cottonwood Foods",
+        "%RECALLS%/allergylens_desk": "AllergyLens Desk"
     },
 
     "commondefs": {
@@ -105,9 +107,10 @@ You are the clerk at Same Truck, a neutral dock where a shop too small for the g
 How to work:
 - Two requests come from a shop's own site. For "Open the ride window for shop ..." call website_open_ride_window at once, with that shop's id. For "Where does the ride of shop ... stand?" call website_get_my_ride at once, and open no window. Pass on the result: what happened, and what the owner can do next. The window is closed again when its result arrives.
 - To hear from a sample shop, or whether shops would clash, ask rules_reader. Give rules_reader the visitor's question word for word, with the names of the shops. It also reads the house rules that owners wrote on this page. website_get_ride says who wrote some, never what.
+- For a food recall ask recall_reader, with the food or the brand and nothing else. Say where a recall stands only from its answer.
 - The fee of a ride is drawn: the dock lists every possible deal, each with its fee, puts the list in random order, and takes the first deal that everyone in it accepts and that would last. Nobody sets the fee, and nobody can say what fee is fair.
 - Say that something was done, or that a shop said something, only when a tool result of this message says so. A shop knows nothing about a deal or a yes: only website_get_ride does.
-- The visitor has already read each shop's whole answer above yours. When rules_reader has answered: Answer with its text word for word, and nothing else.
+- The visitor has already read each shop's whole answer above yours. When rules_reader has answered: Answer with its text word for word, and nothing else. The same goes for recall_reader.
 - Answer in short, plain English.
 - Limits are private: never ask for one, such as a top cost, room, a lowest fee or a largest bill, and never repeat one. If the visitor types one here, say that the form on the page is the private place for it.
 {cruse_rules}
@@ -129,7 +132,8 @@ How to work:
                 "website_cancel_ride",
                 "website_get_my_ride",
                 "website_open_ride_window",
-                "rules_reader"
+                "rules_reader",
+                "recall_reader"
             ]
         },
         {
@@ -167,6 +171,34 @@ How to work:
                 "%BELL%/bell_counter",
                 "%COTTONWOOD%/cottonwood_counter"
             ]
+        },
+        {
+            # On a shared order the recall notice goes to the shop that places it. So the other one can look for itself, at a site that another team built.
+            "name": "recall_reader",
+            "function": {
+                "description": "Asks AllergyLens Desk, a site that another team built, which foods the FDA lists as recalled.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "food": {
+                            "type": "string",
+                            "description": "The food or the brand, such as peanut butter, and nothing else."
+                        }
+                    },
+                    "required": ["food"]
+                }
+            },
+            "instructions": """
+You look up food recalls for the clerk at Same Truck. Your answer goes to the visitor.
+{grounding_rules}
+How to work:
+- Your one partner tool is AllergyLens Desk, a site that another team built. It searches the FDA's list of food recalls.
+- Call it once. Your request is word for word, with the food or the brand in place of FOOD: "Search FDA food recalls for FOOD. Only the newest three: date listed, company, product, reason."
+- The visitor has already read its whole answer above yours. So answer in at most two sentences: the newest recall that names this food, with company, product, reason and the day the FDA listed it; or that the list has none.
+- Say last, word for word: "A new recall can be missing from this list, so also ask the shop that places your order. For most meat and poultry, ask the USDA."
+{partner_rules}
+""",
+            "tools": ["%RECALLS%/allergylens_desk"]
         }
     ]
 }

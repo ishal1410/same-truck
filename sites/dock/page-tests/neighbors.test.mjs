@@ -283,6 +283,7 @@ test('the letter: blanks when nothing is known, facts when they are', async () =
   assert.match(text, /has not agreed to anything/);
   assert.match(text, /in writing/);
   assert.match(text, /linked account/);
+  assert.match(text, /\n\n4\. Recalls\. If a product is recalled, will you tell my store too, and not only the one that places the order\?\n\n/);
   assert.match(text, /United Natural Foods Inc\. \(UNFI\)/);
   assert.match(text, /\$2 a month/);
   assert.match(text, /unique/);

@@ -65,7 +65,7 @@ The kit's own rules win where they are stricter: `skills/agentify-website/` in h
    - The rides this browser knows.
 4. **Ask the dock's AI agent**: the assistant, right under the ride, always in the page and visible. One line says what it can do that the
    forms cannot: read each shop's house rules in the owner's own words, ask that shop's own site, and point out a clash no field covers.
-   Another names the four sites it can ask, with links. A note says what goes to the AI model, and how large a model must be. Four ready-made questions, the clash first and lit; a press sends the question and
+   Another names the four shops' sites it can ask, and a third the site of another team that it asks about recalls, with links. A note says what goes to the AI model, and how large a model must be. Five ready-made questions, the clash first and lit; a press sends the question and
    shows the chat. While a ride is open, a row above the chat leads back to it ("Back to your ride", "Back to your deal"); when the agents' points are on
    the slip, the row says so, and its button is lit and leads to them. The first screen has a link to this part.
 5. **How it is kept safe, and how it behaves.** How it is kept safe, with the result of the test in which an AI obeys
@@ -109,6 +109,10 @@ sites to ask; then it asks those shops' own sites. Real shops have no site here,
 point by point: who lifts, whether a door closes early on some days, what happens when somebody is late, boxes and vehicle, and whether a third shop on the same
 truck offers a way out. It has one read action and none that changes anything.
 `neighbor_reader` in the kit works the same way, and a test keeps the two methods equal.
+`recall_reader` asks a site that another team built, AllergyLens Desk, which foods the FDA lists as recalled. A recall notice goes from customer to customer,
+and for a shared order the wholesaler's customer is the shop where the truck stops. So the letter asks the wholesaler to tell both, the slip says that this shop passes
+notices on, and the agent lets the other shop look for itself. It is told to send the food and nothing else; the card shows the whole question, and amounts of money and
+counts of cases are blanked by code. Its answer never stands for "all clear": new recalls come late to that list. It has no action on this page. The address stands in `sites.config.json` (`recalls`).
 
 **The AI names facts, code draws the conclusion.** Behind each quotation the agent notes in bold what it means, such as **Needs help: yes.** or **Help there: at
 times.** `conclude()` in `kit/chat-care.js` collects the notes on a point over all its lines and works out whether it fits. Before December 31, 2026 the agent gave
@@ -147,7 +151,10 @@ that can act; the page's own dialogs stand behind it.
 `dealHash`: it covers the case count, so whoever has it can find the count by trying 1 to 400.
 
 The clerk never asks for limits in the chat. If someone types them there anyway, it says that the form is the private way.
-Partners of `rules_reader`: the four shop networks.
+Partners of `rules_reader`: the four shop networks. Partner of `recall_reader`: AllergyLens Desk. Its answer is a stranger's like any other: a card first, its words in a
+bubble of their own, straight to the visitor and never to `dock_clerk`.
+A site that is asked can ask nobody else. An agent of it is taken away when half of its tools or more ask others, and any other loses only the asking. AllergyLens Desk's
+recall agent stays by one tool, so a small change over there can switch the look-up off; then our agent says that it found nothing out.
 
 ## 4. What the dock shares with other sites (its bridge)
 
@@ -209,7 +216,7 @@ asked once per message.
 `node build.mjs [local|live] [site ...]` writes `dist/<local|live>/<site>`: the dock from `sites/dock/public`, a shop from
 `makeShop(settings, out)` in `kit/make-shop.mjs` and `kit/shops/<shop>.json`. It adds `look/` (the files of `design/` that pages use, fonts
 included), `runtime/` (from `vendor/`, unchanged), for the dock also `engine/deal.mjs` and `data/results.json`; fills in `%DOCK%`,
-`%PLUM%`, `%TANSY%`, `%BELL%`, `%COTTONWOOD%`, `%AI%` and `%MODEL%`; runs the kit's build when the site has a `.hocon`; writes `_headers`
+`%PLUM%`, `%TANSY%`, `%BELL%`, `%COTTONWOOD%`, `%AI%`, `%MODEL%`, `%RECALLS%` and `%RECALLHOST%`; runs the kit's build when the site has a `.hocon`; writes `_headers`
 (open files, content policy); and fails on leftovers or when a live file names this computer. A site's own scripts, styles and
 data must come from its own address: the content policy allows no others.
 

@@ -15,6 +15,9 @@ export function withoutNumbers(request, shop) {
   return request.replace(new RegExp(`(${[shop && asPattern(shop), TIME, DATE].filter(Boolean).join('|')})|${IN_WORDS}|${DIGITS}`, 'giu'), (whole, stays) => stays ?? '[kept back]');
 }
 
+/** A question about a food without amounts of money and counts of cases. Other numbers belong to its name, like 7UP or Heinz 57. */
+export const withoutAmounts = (request) => request.replace(new RegExp(`${IN_WORDS}|\\$\\s?\\d(?:[\\d.,]*\\d)?|\\b\\d(?:[\\d.,]*\\d)?\\s*(?:dollars?|bucks|cents?|cases)\\b`, 'giu'), '[kept back]');
+
 const LIMIT = /\b(?:top|target|highest|maximum|max)\s+(?:cost|price|fee)|\blowest\s+fee|\blargest\s+bill|\bmost\s+you\s+(?:would|can|will)\s+pay|\byour\s+(?:sealed\s+)?limits\b/i;
 const CASES = /\b(?:number of|how many|expected)\s+cases?\b|\bcase\s+counts?\b/i;
 const ASKS = /\?|\b(?:type|enter|share|give|tell|send|specify|provide|post|write|state|confirm|need|let (?:me|us) know|what(?:['’]s| is| are)|how many)\b/i;
@@ -342,6 +345,10 @@ const openAtTheTop = () => setTimeout(() => {
   if (answer && answer.top < box.top) chat.scrollTop += answer.top - box.top - 12;
 }, 80);
 
+// A table in Markdown as plain lines: its cells with commas between them, without the line of dashes.
+const withoutTable = (text) => text.split('\n').filter((line) => !/^\s*\|[\s|:-]+\|\s*$/.test(line))
+  .map((line) => (/^\s*\|.*\|\s*$/.test(line) ? line.trim().slice(1, -1).split('|').map((cell) => cell.trim() || '–').join(', ') : line)).join('\n');
+
 const SHOP_MS = 45_000;
 const list = (words) => new Intl.ListFormat('en-US').format(words);
 const stringsIn = (value) => (value && typeof value === 'object' ? Object.values(value).flatMap(stringsIn) : typeof value === 'string' ? [value] : []);
@@ -371,6 +378,7 @@ function show(title, words, address) {
 
 /**
  * engine: the runtime's engine. dock: the address of the dock's network, which may get numbers and speaks for itself.
+ * foods: the address of a site that is asked about foods, see withoutAmounts.
  * does: what each action of this page did, in words, like {get_ride: 'this ride', cancel_ride: 'called it off'}.
  * A read of this page that returns {theirWords: [{shop, rules: [line]}]} gives what other people typed into it. Those words are treated like another site's.
  * With asksNobody: true it also ends all contacts with other sites until the next message, whatever those words order. Its roles say who drives where
@@ -378,7 +386,7 @@ function show(title, words, address) {
  * reader: the name of the agent that compares shops, or a list of them. Its answer is the answer.
  * onPoints(question, points): gets what an answer that compares shops comes to, see conclude.
  */
-export function careForChat(engine, { dock, does, reader, onPoints }) {
+export function careForChat(engine, { dock, foods, does, reader, onPoints }) {
   const wrap = (owner, name, around) => { owner[name] = around(owner[name].bind(owner)); };
   const nameOf = (address) => engine.top.network.linkLabels?.[address] ?? new URL(address).host;
   const readers = [reader ?? []].flat();
@@ -417,7 +425,11 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
     if (llm) ctx.llm = Object.assign(Object.create(llm), { chat: async (call) => (given.isTop && passedOn(call.messages)) || chat(call) });
     if (given.isTop) return ctx;
     const isAway = (ref) => ['remote', 'link', 'mcp'].includes(network.classifyTool(ref).kind);
-    const asksOn = (ref) => isAway(ref) || (network.classifyTool(ref).spec?.tools ?? []).some(isAway);
+    // An agent goes when half of its tools or more ask others. Any other stays: what it could ask is taken from it too, in its own turn.
+    const asksOn = (ref) => {
+      const tools = network.classifyTool(ref).spec?.tools ?? [];
+      return isAway(ref) || (tools.length > 0 && tools.filter(isAway).length * 2 >= tools.length);
+    };
     ctx.network = Object.assign(Object.create(network), {
       getAgentSpec(name) { const spec = network.getAgentSpec(name); return spec && { ...spec, tools: (spec.tools ?? []).filter((ref) => !asksOn(ref)) }; },
     });
@@ -425,7 +437,10 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
   });
 
   // The card and the call go through the same function, so the card shows what is sent.
-  const sent = (request, host, shop) => (host === new URL(dock).host ? request : withoutNumbers(request, shop));
+  const sent = (request, host, shop) => {
+    if (host === new URL(dock).host) return request;
+    return foods && host === new URL(foods).host ? withoutAmounts(request) : withoutNumbers(request, shop);
+  };
   wrap(engine, 'requestConsent', (ask) => async (info, ...rest) => {
     // Not 'decline': the runtime would tell the visitor that they said no.
     if (done.asksNobody) throw new Error('This page asks no other site while a deal between real shops is open.');
@@ -446,7 +461,7 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
   // What a shop says is cleaned before any agent reads it, and shown as it is then. address: its site, or null for words typed into this page.
   // -> the words that are left
   const hear = (shop, text, title, address = null) => {
-    const seen = text.replace(/[^\n\P{C}]|[\p{Default_Ignorable_Code_Point}\u2800]/gu, ' '); // What nobody can see is for no agent either.
+    const seen = withoutTable(text).replace(/[^\n\P{C}]|[\p{Default_Ignorable_Code_Point}\u2800]/gu, ' '); // What nobody can see is for no agent either.
     const asked = withoutLimitQuestions(withoutMarks(withoutOurs(seen)), { isAfterShop: Boolean(address), isOurs: false });
     const words = takeOut(asked, (sentence) => ON_THE_DEAL.test(sentence), 'words about your deal or its fee. Only the dock knows them.').trim();
     done.shops.add(shop);
@@ -529,7 +544,7 @@ export function careForChat(engine, { dock, does, reader, onPoints }) {
     // The agent that can act keeps no word of another shop: a planted order would wait there for the visitor's next question.
     if (last?.role === 'assistant') last.content = isTheirs ? notKept() : last.content.replace(result.text, () => text);
     const { read, asked: sites, changed } = done;
-    const behind = [read.size ? `looked up ${list(read)}` : 'nothing looked up', sites.size ? `asked ${list(sites)}` : 'no other site asked', done.silent.size ? `no answer from ${list(done.silent)}` : [],
+    const behind = [read.size ? `looked up ${list(read)}` : sites.size ? [] : 'nothing looked up', sites.size ? `asked ${list(sites)}` : 'no other site asked', done.silent.size ? `no answer from ${list(done.silent)}` : [],
       bad ? `${bad} of ${good + bad} quotations ${bad === 1 ? 'is' : 'are'} not theirs` : good > 1 ? `all ${good} quotations are their own words` : [], changed.size ? list(changed) : 'nothing changed'].flat();
     // In code marks, which are taken out of what agents write after a shop had its say. So nobody else can write in the look of this line.
     result.text = `${text}\n\n\`Behind this answer: ${behind.join('; ').replaceAll('`', "'")}.\``;

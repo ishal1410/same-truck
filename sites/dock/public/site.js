@@ -19,7 +19,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Hello. I can find stores near your town, work out what sharing a truck costs, and start a ride. I can also ask a sample shop's own site what no form asks, such as who lifts the cases.";
+  static GREETING = "Hello. I can find stores near your town, work out what sharing a truck costs, and start a ride. I can also ask a sample shop's own site what no form asks, such as who lifts the cases, and a site of another team which foods were recalled.";
 
   /**
    * What each action did, for the line under every answer.
@@ -81,7 +81,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       chatAccess();
-      careForChat(booted.engine, { dock: `${siteBase}same_truck`, does: AssistantMount.DOES, reader: "rules_reader", onPoints: hear });
+      careForChat(booted.engine, { dock: `${siteBase}same_truck`, foods: "%RECALLS%/", does: AssistantMount.DOES, reader: ["rules_reader", "recall_reader"], onPoints: hear });
       // js/ask.js puts a pressed question into the message box, which is there now.
       document.querySelector("#questions")?.removeAttribute("hidden");
       const needsKey = AssistantMount.needsKey(booted.engine);

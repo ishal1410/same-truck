@@ -143,7 +143,8 @@ export function standing(state) {
 // Every deal says these five things. `through` is the shop where the truck stops, or "you" when it reads its own slip.
 const dealSays = (through, small) => [
   ['First', "Get the wholesaler's written permission. Ask your state whether the store that holds the food needs a license."],
-  ['Goods', `Shelf goods only. Broken or missing ones are claimed through ${through} by whoever ordered them.`],
+  // A recall goes from customer to customer: each one that gets the notice should pass it on (21 CFR 7.49). Here the wholesaler has one customer, the shop that it bills.
+  ['Goods', `Shelf goods only. ${small ? `Claim broken or missing ones through ${through}. It passes recall notices on.` : 'Each shop claims broken or missing ones through you. Pass recall notices on.'}`],
   ['Money', `${small ? 'You pay for your cases' : 'Each small shop pays for its cases'} before the order goes in. The wholesaler bills ${through}. If the bill is higher, each shop pays for its own cases.`],
   ['Fee', 'Drawn by lot: a middle price would give sealed limits away. It is not a fair price.'],
   ['Calling off', 'Anyone may, before the order goes in. After that, each shop pays for what it ordered.'],

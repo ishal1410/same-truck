@@ -82,6 +82,8 @@ test('the slip of a small shop', () => {
   assert.deepEqual(slip.again, ['$45.04 a week', 'on top of goods']);
   assert.equal(slip.terms.length, 5);
   assert.match(slip.terms[2][1], /The wholesaler bills Bell & Daughters Market\./);
+  // The notice goes to the wholesaler's customer, and on a shared order that is one shop (21 CFR 7.49, "direct accounts").
+  assert.deepEqual(slip.terms[1], ['Goods', 'Shelf goods only. Claim broken or missing ones through Bell & Daughters Market. It passes recall notices on.']);
 });
 
 test('numbers typed elsewhere, or not the ones in the deal, leave the note and the dollars out', () => {
@@ -114,6 +116,7 @@ test('the slip of the shop where the truck stops', () => {
   assert.deepEqual(slip.again, ['$47.50 a week', 'paid to you for one shared order']);
   assert.deepEqual(slip.lamps.at(-1), ['You', 'Not yet', false]);
   assert.match(slip.terms[2][1], /The wholesaler bills you\./);
+  assert.deepEqual(slip.terms[1], ['Goods', 'Shelf goods only. Each shop claims broken or missing ones through you. Pass recall notices on.']);
 });
 
 test('the question about house rules names sample shops, the day and the time, and no number; the names of real shops stay out of it', () => {

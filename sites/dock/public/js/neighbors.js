@@ -258,6 +258,7 @@ export function createNeighbors({ load, changed = () => {}, today = () => new Da
       '1. Permission. May that store take in one shared order a week, shelf goods only, and pass my cases on to me for a handling fee?',
       '2. A linked account. Can you set up my store as a linked account under theirs, so that I can order from your full list at your current prices?',
       '3. Terms. Who pays if the bill is higher than expected, and how late can we change an order?',
+      '4. Recalls. If a product is recalled, will you tell my store too, and not only the one that places the order?',
       'This has been done before. In North Dakota, United Natural Foods Inc. (UNFI) set up small stores as linked accounts under a larger store for $2 a month. The report about it calls the arrangement unique, so I know that this is an unusual request.',
       'The stores would share an order, not their prices. Each sets its own shelf prices.',
       `Thank you,\n\n${paper.owner || LINE}\nReach me at: ${paper.contact || LINE}`,

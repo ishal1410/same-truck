@@ -348,7 +348,7 @@ test('a press on a ready-made question sends it and brings the chat into sight',
   assert.equal(await visitor.text('#assistant-status'), 'The assistant could not load. You can still use the page directly.');
   assert.deepEqual(await visitor.run("const list = $('#questions'); return [list.hidden, list.tagName, list.getAttribute('aria-label'), [...list.querySelectorAll('li > button[type=button]')].map((e) => e.textContent + (e.className === 'button' ? ' *' : ''))]"), [true, 'UL', 'Questions to start with', [
     'What would clash if Plum Hollow Grocery picked up its order at Bell & Daughters Market? *', 'Who lifts the cases at Bell & Daughters Market, and who at Cottonwood Foods?',
-    'Which stores near Selden, Kansas could take in my order?', 'Start a sample ride as Plum Hollow Grocery.',
+    'Which stores near Selden, Kansas could take in my order?', 'Start a sample ride as Plum Hollow Grocery.', 'Was any peanut butter recalled lately?',
   ]]);
   for (const width of WIDTHS) {
     await visitor.size(width, 800);
@@ -373,13 +373,14 @@ test('the question about stores names the town that was searched', async () => {
   await visitor.close();
 });
 
-test('the chat stands right under the ride, names the four sites it can ask, and leads back to an open ride', async () => {
+test('the chat stands right under the ride, names every site it can ask and whose it is, and leads back to an open ride', async () => {
   const visitor = await person();
   await visitor.visit();
   assert.deepEqual(await visitor.run("return [...document.querySelectorAll('main > section')].map((e) => e.id || e.getAttribute('aria-labelledby') || e.classList[0])"),
     ['first', 'neighbors', 'pay', 'letter', 'why', 'ride', 'assistant', 'safe-heading', 'weeks-heading', 'not-heading']);
   assert.match(await visitor.text('#assistant'), /It can ask the sites of the four sample shops, each with an agent of its own: Plum Hollow Grocery, Tansy Corner Store, Bell & Daughters Market and Cottonwood Foods\./);
-  assert.deepEqual(await visitor.run("return [...document.querySelectorAll('#assistant p a[href^=http]')].map((a) => a.href)"), ['plum', 'tansy', 'bell', 'cottonwood'].map((shop) => `${SITES[shop]}/`));
+  assert.deepEqual(await visitor.run("return [...document.querySelectorAll('#assistant p a[href^=http]')].map((a) => a.href)"), [...['plum', 'tansy', 'bell', 'cottonwood'].map((shop) => `${SITES[shop]}/`), 'https://ashurahen123.github.io/allergylens-desk/']);
+  assert.match(await visitor.text('#assistant'), /For food recalls it asks a site that another team built, AllergyLens Desk, which searches the FDA's list\.[^]*A new recall can still be missing from that list, so ask that shop too\./);
   assert.equal(await visitor.text('.ns-llmbadge'), 'No question asked yet');
   assert.equal(await visitor.run("return $('#back-to-ride').checkVisibility()"), false);
   await play(undefined, undefined, visitor);
