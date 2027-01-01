@@ -19,7 +19,7 @@ An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpo
 5. Type a real town, such as Selden, Kansas, to see the groceries around it.
 
 <p align="center">
-  <img src="assets/readme/two-slips.webp" width="100%" alt="One sample deal, two slips. Plum Hollow Grocery: pick up Tuesday midday, 14 cases for $420, a $21.00 fee and a $27.54 drive, $48.54 a week on top of its goods. Bell and Daughters Market: one order of 44 cases from two shops, $66.00 a week paid to it, stamped Agreed.">
+  <img src="assets/readme/two-slips.webp" width="100%" alt="One sample deal, two slips. Plum Hollow Grocery: pick up Tuesday midday, 14 cases for $420, a $21.00 fee and a $27.54 drive, $48.54 a week on top of its goods. Under it is what the AI agent found: settle lifting and boxes first, and Tansy Corner Store offers a way out. Bell and Daughters Market: one order of 41 cases from two shops, $61.50 a week paid to it, stamped Agreed.">
 </p>
 
 The numbers on these slips fit, and the deal can still go wrong. Plum Hollow's owner has a bad shoulder and needs help lifting, but at Bell & Daughters nobody helps before half past three, and this pick-up is at midday. No form has a field for that. It is what the agents are for. They ask the other shops' own sites, and there is a way out: Tansy Corner Store, on the same truck, says "I lift my own cases, and yours if you ask."
