@@ -33,7 +33,7 @@ The owner of the grocery in Selden, Kansas, said that [to Kansas State Universit
 In North Dakota, three stores made sharing work by forming a cooperative, with a $200,000 grant, other funding and a refrigerated truck. Sales at the two small stores rose at least 16 percent in a year, says [a 2025 university report](https://ndsu.edu/fileadmin/csr/Community_Building/2024RADRoadmap_FinalReport_MainBody.pdf). It also says what held others back: many grocers saw each other as competitors and feared losing their suppliers. For these three stores, that loss did not happen.
 
 <p align="center">
-  <img src="assets/readme/selden-map.webp" width="100%" alt="The main site's map of real groceries around Selden, Kansas. It suggests Jamboree Foods in Hoxie, 14.4 miles away in a straight line, the nearest in a bigger town.">
+  <img src="assets/readme/selden-map.webp" width="100%" alt="The main site's map of real groceries around Selden, Kansas. It suggests Jamboree Foods in Hoxie, 14.4 miles away in a straight line, the nearest in a bigger town, and says that the list does not know where a grocery truck stops.">
 </p>
 
 The map and its stores are real, from the US government's list of stores that accept SNAP food benefits. None of them has joined Same Truck.
