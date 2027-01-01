@@ -303,6 +303,18 @@ function worstFirst({ before, settle, wayOut, fits, loose, behind }) {
 const MOST = 200;
 const short = ({ shop, words }) => ({ shop, words: words.length > MOST ? `${words.slice(0, MOST)}…` : words });
 
+// Now and then an AI leaves out that a third shop on the same truck lifts for others. The sentence is there, so code looks for it too.
+// ponytail: a few English words, and only for lifting. An offer in other words is missing as before.
+const LIFTS_FOR_OTHERS = /\b(?:lift|carry|load)\b.*\b(?:yours|your cases|for (?:you|others|anyone|everyone)|if you ask)\b/i;
+const DENIES = /\b(?:not|never|no|nobody|cannot)\b|n['\u2019]t\b/i;
+function offerToLift(said, others = []) {
+  for (const shop of others) {
+    const words = (said.get(shop) ?? '').split(/\n|(?<=[.!?])\s+/).map((line) => line.replace(/^[\s*-]+/, '')).find((line) => LIFTS_FOR_OTHERS.test(line) && !DENIES.test(line));
+    if (words) return { offer: { shop, words }, words: `${shop} "${words}"` };
+  }
+  return null;
+}
+
 /**
  * What an answer that compares shops comes to: the agent names facts, and this draws the conclusion. said and options: see checkQuotes. roles: see isAbout.
  * isPartial: whether a shop that was asked did not answer. -> {text, good, bad, points}. text: the trouble first, or as the agent wrote it when that cannot be said. points: for the page, or null when nothing was
@@ -314,6 +326,7 @@ export function conclude(answer, said, { roles = null, isPartial = false, ...opt
   const found = sorted(lines, roles);
   if (!found) return { text, good, bad, points: null };
   if (isPartial) found.isWhole = false;
+  if (!found.wayOut && found.settle.some(({ about }) => about === 'Lifting')) found.wayOut = offerToLift(said, roles?.others);
   const { settle, fits, wayOut, bring, isWhole } = found;
   return {
     text: isWhole || settle.length ? worstFirst(found) : text, good, bad,

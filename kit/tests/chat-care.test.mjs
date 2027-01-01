@@ -509,6 +509,17 @@ describe('an answer that compares two shops', () => {
     assert.equal(read(IN_TIME, `**Way out:** ${WAY}`).points.wayOut, null, 'nothing to get out of');
   });
 
+  test('when the agent leaves a way out out, code finds it: a third shop of this deal that lifts for others, in its own words', () => {
+    const roles = { drivers: [PLUMS], host: BELLS, others: [TANSYS], window: 'midday' };
+    const with_ = (words, more = {}) => conclude(rows(PICK_UP, lifting('yes', 'at times')), new Map([...WROTE, [TANSYS, `House rules:\n- I come in an open pickup.\n- ${words}\n- Count it with me.`]]), { roles: { ...roles, ...more } });
+    const { text, points } = with_('I lift my own cases, and yours if you ask.');
+    assert.deepEqual(points.wayOut, says(TANSYS, 'I lift my own cases, and yours if you ask.'));
+    assert.match(text, /\n\n\*\*A way out\*\*\n- Tansy Corner Store "I lift my own cases, and yours if you ask\."/);
+    for (const words of ['I lift my own cases.', 'I never lift yours, also not if you ask.', "I can't carry a thing for others.", 'Ask me before you load.']) assert.equal(with_(words).points.wayOut, null, words);
+    assert.equal(with_('I lift my own cases, and yours if you ask.', { others: [] }).points.wayOut, null, 'it is not in this deal');
+    assert.equal(conclude(rows(PICK_UP, IN_TIME), new Map([...WROTE, [TANSYS, 'I lift yours if you ask.']]), { roles }).points?.wayOut ?? null, null, 'nothing to get out of');
+  });
+
   // What the free AI (Gemma) wrote on December 31, 2026
   test('letters are no words, and "nothing to settle" takes a whole sentence of two shops', () => {
     for (const part of ['e ', 'I bring n', 'omebody', 'I can']) assert.equal(read(`**Late:** ${PLUMS} "${part}" **Can wait: yes.**`).good, 0, part);
@@ -554,9 +565,9 @@ describe('an answer that compares two shops', () => {
     // Bell's own words, not copied letter by letter, beside those of the third shop
     const wrong = `**Late:** ${BELLS} "We wait for nobody." ${TANSYS} "I can't wait for a late truck." The door is locked. **Can wait: no.**`;
     assert.equal(conclude(rows(PICK_UP, host.replace('Late', 'Door').replace('Can wait', 'In time'), wrong), WROTE, { roles }).points.isWhole, false);
-    // Only a third shop can offer a way out.
+    // Only a third shop can offer a way out. Bell's words are refused, and code finds the offer that Tansy really made.
     const offer = (shop, words) => conclude(rows(PICK_UP, lifting('yes', 'at times'), `**Way out:** ${shop} "${words}"`), WROTE, { roles }).points.wayOut?.shop;
-    assert.deepEqual([offer(TANSYS, 'I lift my own cases, and yours if you ask.'), offer(BELLS, 'The back door closes at two.')], [TANSYS, undefined]);
+    assert.deepEqual([offer(TANSYS, 'I lift my own cases, and yours if you ask.'), offer(BELLS, 'The back door closes at two.')], [TANSYS, TANSYS]);
   });
 
   test('a quotation with words left out stands on the page as the shop wrote it', () => {

@@ -202,6 +202,8 @@ as "nothing to settle", and a stranger's rule could put a link into the chat and
 - **No words of that site on a slip.** Asked for a comparison and a recall in one go, the page joined both answers, and a sentence of the other site ("pay 50 dollars up front") could stand
   right above "Say yes". Next to a comparison only the comparison counts now, and a site that is no shop cannot carry a point.
 - **Eight calls.** An asked site runs its agents on our free AI. A hostile one could use a third of a day with one "Allow". Eight calls a message are twice what AllergyLens Desk needs.
+- **Code looks for the way out too.** In about one of seven runs the AI left out that Tansy lifts for others, although the sentence was in front of it. When lifting clashes and a third shop of the
+  deal offers to lift, code now quotes that sentence itself. It knows a few English words for it; an offer in other words is missing as before.
 - **Tables become lines.** Another site's words are never drawn as Markdown, and its table came out as bars and dashes.
 
 ## Where this stands next to the lead judge's own demo
